@@ -26,7 +26,7 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 # Pre-download embedding model at build time into a cache accessible by appuser
 RUN mkdir -p /app/.cache/fastembed && \
-    python -c "from fastembed import TextEmbedding; TextEmbedding('intfloat/multilingual-e5-small', cache_dir='/app/.cache/fastembed')" && \
+    python -c "from fastembed import TextEmbedding; TextEmbedding('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', cache_dir='/app/.cache/fastembed')" && \
     chown -R appuser:appgroup /app/.cache/fastembed
 
 COPY --chown=appuser:appgroup . .

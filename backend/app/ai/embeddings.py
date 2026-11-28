@@ -59,8 +59,11 @@ def embed_text(text: str, is_query: bool = False) -> List[float]:
     if provider == "local_fastembed":
         try:
             model = _get_fastembed_model()
-            prefixed = f"query: {clean}" if is_query else f"passage: {clean[:4000]}"
-            vectors = list(model.embed([prefixed]))
+            if "e5" in settings.EMBEDDING_MODEL.lower():
+                text_in = f"query: {clean}" if is_query else f"passage: {clean[:4000]}"
+            else:
+                text_in = clean[:4000]
+            vectors = list(model.embed([text_in]))
             if vectors:
                 return [float(x) for x in vectors[0][: settings.EMBEDDING_DIM]]
         except Exception:

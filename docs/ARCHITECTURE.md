@@ -20,7 +20,7 @@ flowchart LR
     SEG -->|Cache + Untrusted Text + Retries| LLM[LLM Extractor + Grounding Check]
     LLM --> VAL[Decimal Validation + Dedupe + Cross-Verify]
     VAL --> PG
-    VAL -->|384-dim Multilingual E5| PG
+    VAL -->|384-dim Multilingual MiniLM| PG
 ```
 
 ## 2. Database Schema (Entity-Relationship)
@@ -109,5 +109,5 @@ erDiagram
 1. **Server-Side API Key Proxy (`frontend/src/app/api/backend/[...path]/route.ts`)**: Browser UI requests target the Next.js server route handler, which injects the server-only `API_KEY` env var before forwarding to FastAPI. No API secret is stored in `NEXT_PUBLIC_*` variables or client bundles.
 2. **Per-Page Text Storage (`document_pages`)**: Storing text per page rather than a single blob on `documents` keeps row sizes bounded for ~1,000-page PDFs, enables GIN `tsvector` full-text search per page, and supports page-level DB checkpointing so crashed tasks resume from the last completed page.
 3. **Programmatic Grounding Check + Bounded LLM Retries**: LLM calls retry transient timeouts and invalid JSON (`LLM_MAX_RETRIES`, default `2`). Every extracted field requires a verbatim `source_evidence` snippet verified against normalized page text (Bangla digits, lakh commas, and `rapidfuzz >= 88%` fuzzy tolerance on noisy OCR labels while enforcing strict numeric matching). Ungrounded fields are nulled and flagged `GROUNDING_FAILED`.
-4. **PostgreSQL + `pgvector` Unified Store**: Combines ACID transactions (`NUMERIC(14,2)` Decimal precision), `tsvector` GIN full-text search, and HNSW 384-dim cosine similarity search (`intfloat/multilingual-e5-small` via FastEmbed ONNX, pre-cached at Docker build time, with deterministic offline hash fallback).
+4. **PostgreSQL + `pgvector` Unified Store**: Combines ACID transactions (`NUMERIC(14,2)` Decimal precision), `tsvector` GIN full-text search, and HNSW 384-dim cosine similarity search (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` via FastEmbed ONNX, pre-cached at Docker build time, with deterministic offline hash fallback).
 5. **Duplicate Flagging & Race Safety**: `UNIQUE (document_id, segment_index)` prevents worker race duplicates per segment, while indexed `dedupe_key` (`supplier_normalized::invoice_number_norm`) and `file_hash` flag duplicate invoices for human review.

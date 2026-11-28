@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     LLM_RETRY_BACKOFF_SECONDS: float = 0.5
 
     EMBEDDING_PROVIDER: str = "local_fastembed"  # local_fastembed | openai | gemini | hash_fallback
-    EMBEDDING_MODEL: str = "intfloat/multilingual-e5-small"
+    EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     EMBEDDING_DIM: int = 384
 
     OCR_ENGINE: str = "auto"  # auto | tesseract | rapidocr

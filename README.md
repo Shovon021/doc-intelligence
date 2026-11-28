@@ -18,7 +18,7 @@ An end-to-end document intelligence platform that ingests multi-format financial
 - **Security & Backend / Frontend Architecture:**
   - FastAPI REST API (`X-API-Key` / Bearer auth, strict CORS, `slowapi` rate limiting, formula-safe CSV export).
   - Next.js App Router UI routes all API traffic through a server-side proxy (`/api/backend/[...path]`) so `API_KEY` stays server-side and is never exposed in `NEXT_PUBLIC_*` client bundles.
-  - PostgreSQL 16 + `pgvector` (`tsvector` GIN full-text search + HNSW 384-dim `intfloat/multilingual-e5-small` cosine search, pre-cached at Docker build time).
+  - PostgreSQL 16 + `pgvector` (`tsvector` GIN full-text search + HNSW 384-dim `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` cosine search, pre-cached at Docker build time).
 
 ---
 
