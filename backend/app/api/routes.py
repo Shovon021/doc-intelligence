@@ -537,7 +537,7 @@ def search_documents(
     if mode == "semantic" and q and q.strip():
         q_vec = embed_text(q.strip(), is_query=True)
         if is_postgres():
-            vec_col = cast(DocumentEmbedding.embedding, Vector(settings.EMBEDDING_DIM))
+            vec_col = cast(DocumentEmbedding.embedding, Vector(get_settings().EMBEDDING_DIM))
             rows = db.execute(
                 select(
                     DocumentEmbedding,
