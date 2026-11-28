@@ -18,7 +18,8 @@ from fastapi import (
     status,
 )
 from fastapi.responses import FileResponse, StreamingResponse
-from sqlalchemy import func, or_, select, text
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import cast, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.ai.embeddings import cosine_similarity, embed_text
@@ -536,16 +537,17 @@ def search_documents(
     if mode == "semantic" and q and q.strip():
         q_vec = embed_text(q.strip(), is_query=True)
         if is_postgres():
+            vec_col = cast(DocumentEmbedding.embedding, Vector(settings.EMBEDDING_DIM))
             rows = db.execute(
                 select(
                     DocumentEmbedding,
                     Document,
                     ExtractedRecord,
-                    (1 - DocumentEmbedding.embedding.cosine_distance(q_vec)).label("sim"),
+                    (1 - vec_col.cosine_distance(q_vec)).label("sim"),
                 )
                 .join(Document, Document.id == DocumentEmbedding.document_id)
                 .outerjoin(ExtractedRecord, ExtractedRecord.id == DocumentEmbedding.record_id)
-                .order_by(DocumentEmbedding.embedding.cosine_distance(q_vec))
+                .order_by(vec_col.cosine_distance(q_vec))
                 .limit(limit * 2)
             ).all()
             scored = [(emb, doc, rec, float(sim or 0.0)) for emb, doc, rec, sim in rows]

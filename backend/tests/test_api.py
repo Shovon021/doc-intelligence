@@ -369,9 +369,12 @@ def test_postgres_pgvector_cosine_search(pg_db_env):
         db.add(emb)
         db.flush()
 
+        from pgvector.sqlalchemy import Vector
+        from sqlalchemy import cast
+        vec_col = cast(DocumentEmbedding.embedding, Vector(384))
         row = db.execute(
-            select(DocumentEmbedding.id, DocumentEmbedding.embedding.cosine_distance(vec).label("dist"))
-            .order_by(DocumentEmbedding.embedding.cosine_distance(vec))
+            select(DocumentEmbedding.id, vec_col.cosine_distance(vec).label("dist"))
+            .order_by(vec_col.cosine_distance(vec))
             .limit(1)
         ).first()
         assert row is not None
