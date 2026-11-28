@@ -1,0 +1,1040 @@
+[
+  {
+    "filename": "digital_clean_01.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1001",
+      "raw_date": "2026-11-02",
+      "invoice_date": "2026-11-02",
+      "supplier_name": "Rodriguez, Figueroa and Sanchez Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "448.00",
+      "tax": "44.80",
+      "discount": null,
+      "shipping": null,
+      "total": "492.80",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "448.00",
+      "tax_str": "44.80",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "492.80",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "112.00",
+          "total": "112.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "112.00",
+          "total": "336.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_02.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1002",
+      "raw_date": "2026-11-03",
+      "invoice_date": "2026-11-03",
+      "supplier_name": "Doyle Ltd Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "531.00",
+      "tax": "53.10",
+      "discount": null,
+      "shipping": null,
+      "total": "584.10",
+      "currency": "BDT",
+      "currency_symbol": "BDT",
+      "subtotal_str": "531.00",
+      "tax_str": "53.10",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "584.10",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "2",
+          "unit_price": "171.00",
+          "total": "342.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "189.00",
+          "total": "189.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_03.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1003",
+      "raw_date": "2026-11-04",
+      "invoice_date": "2026-11-04",
+      "supplier_name": "Mcclain, Miller and Henderson Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "373.00",
+      "tax": "37.30",
+      "discount": "20.00",
+      "shipping": null,
+      "total": "390.30",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "373.00",
+      "tax_str": "37.30",
+      "discount_str": "20.00",
+      "shipping_str": null,
+      "total_str": "390.30",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "316.00",
+          "total": "316.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "57.00",
+          "total": "57.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_04.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1004",
+      "raw_date": "2026-11-05",
+      "invoice_date": "2026-11-05",
+      "supplier_name": "Davis and Sons Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "569.00",
+      "tax": "56.90",
+      "discount": null,
+      "shipping": "30.00",
+      "total": "655.90",
+      "currency": "BDT",
+      "currency_symbol": "BDT",
+      "subtotal_str": "569.00",
+      "tax_str": "56.90",
+      "discount_str": null,
+      "shipping_str": "30.00",
+      "total_str": "655.90",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "211.00",
+          "total": "211.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "179.00",
+          "total": "358.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_05.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1005",
+      "raw_date": "2026-11-06",
+      "invoice_date": "2026-11-06",
+      "supplier_name": "Guzman, Hoffman and Baldwin Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "943.00",
+      "tax": "94.30",
+      "discount": null,
+      "shipping": null,
+      "total": "1037.30",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "943.00",
+      "tax_str": "94.30",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "1,037.30",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "5",
+          "unit_price": "113.00",
+          "total": "565.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "189.00",
+          "total": "378.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_06.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1006",
+      "raw_date": "2026-11-07",
+      "invoice_date": "2026-11-07",
+      "supplier_name": "Gardner, Robinson and Lawrence Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1648.00",
+      "tax": "164.80",
+      "discount": "20.00",
+      "shipping": null,
+      "total": "1792.80",
+      "currency": "BDT",
+      "currency_symbol": "BDT",
+      "subtotal_str": "1,648.00",
+      "tax_str": "164.80",
+      "discount_str": "20.00",
+      "shipping_str": null,
+      "total_str": "1,792.80",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "4",
+          "unit_price": "212.00",
+          "total": "848.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "4",
+          "unit_price": "200.00",
+          "total": "800.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_07.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1007",
+      "raw_date": "2026-11-08",
+      "invoice_date": "2026-11-08",
+      "supplier_name": "Blake and Sons Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "625.00",
+      "tax": "62.50",
+      "discount": null,
+      "shipping": null,
+      "total": "687.50",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "625.00",
+      "tax_str": "62.50",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "687.50",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "3",
+          "unit_price": "103.00",
+          "total": "309.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "158.00",
+          "total": "316.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_08.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1008",
+      "raw_date": "2026-11-09",
+      "invoice_date": "2026-11-09",
+      "supplier_name": "Henderson, Ramirez and Lewis Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "936.00",
+      "tax": "93.60",
+      "discount": null,
+      "shipping": "30.00",
+      "total": "1059.60",
+      "currency": "BDT",
+      "currency_symbol": "BDT",
+      "subtotal_str": "936.00",
+      "tax_str": "93.60",
+      "discount_str": null,
+      "shipping_str": "30.00",
+      "total_str": "1,059.60",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "3",
+          "unit_price": "242.00",
+          "total": "726.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "105.00",
+          "total": "210.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_09.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1009",
+      "raw_date": "2026-11-10",
+      "invoice_date": "2026-11-10",
+      "supplier_name": "Garcia-James Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "603.00",
+      "tax": "60.30",
+      "discount": "20.00",
+      "shipping": null,
+      "total": "643.30",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "603.00",
+      "tax_str": "60.30",
+      "discount_str": "20.00",
+      "shipping_str": null,
+      "total_str": "643.30",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "3",
+          "unit_price": "152.00",
+          "total": "456.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "147.00",
+          "total": "147.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_10.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1010",
+      "raw_date": "2026-11-11",
+      "invoice_date": "2026-11-11",
+      "supplier_name": "Abbott-Munoz Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "634.00",
+      "tax": "63.40",
+      "discount": null,
+      "shipping": null,
+      "total": "697.40",
+      "currency": "BDT",
+      "currency_symbol": "BDT",
+      "subtotal_str": "634.00",
+      "tax_str": "63.40",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "697.40",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "283.00",
+          "total": "283.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "117.00",
+          "total": "351.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_11.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1011",
+      "raw_date": "2026-11-12",
+      "invoice_date": "2026-11-12",
+      "supplier_name": "Blair PLC Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "481.00",
+      "tax": "48.10",
+      "discount": null,
+      "shipping": null,
+      "total": "529.10",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "481.00",
+      "tax_str": "48.10",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "529.10",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "335.00",
+          "total": "335.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "146.00",
+          "total": "146.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "digital_clean_12.pdf",
+    "category": "digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1012",
+      "raw_date": "2026-11-13",
+      "invoice_date": "2026-11-13",
+      "supplier_name": "Dudley Group Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "808.00",
+      "tax": "80.80",
+      "discount": "20.00",
+      "shipping": "30.00",
+      "total": "898.80",
+      "currency": "BDT",
+      "currency_symbol": "BDT",
+      "subtotal_str": "808.00",
+      "tax_str": "80.80",
+      "discount_str": "20.00",
+      "shipping_str": "30.00",
+      "total_str": "898.80",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "382.00",
+          "total": "382.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "142.00",
+          "total": "426.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_13.jpg",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1013",
+      "raw_date": "2026-11-14",
+      "invoice_date": "2026-11-14",
+      "supplier_name": "Arnold Ltd Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1051.00",
+      "tax": "105.10",
+      "discount": null,
+      "shipping": null,
+      "total": "1156.10",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "1,051.00",
+      "tax_str": "105.10",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "1,156.10",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "5",
+          "unit_price": "198.00",
+          "total": "990.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "61.00",
+          "total": "61.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_14.png",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1014",
+      "raw_date": "2026-11-15",
+      "invoice_date": "2026-11-15",
+      "supplier_name": "Mcclure, Ward and Lee Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "605.00",
+      "tax": "60.50",
+      "discount": null,
+      "shipping": null,
+      "total": "665.50",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "605.00",
+      "tax_str": "60.50",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "665.50",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "2",
+          "unit_price": "248.00",
+          "total": "496.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "109.00",
+          "total": "109.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_15.jpg",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1015",
+      "raw_date": "2026-11-16",
+      "invoice_date": "2026-11-16",
+      "supplier_name": "Williams and Sons Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "792.00",
+      "tax": "79.20",
+      "discount": "20.00",
+      "shipping": null,
+      "total": "851.20",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "792.00",
+      "tax_str": "79.20",
+      "discount_str": "20.00",
+      "shipping_str": null,
+      "total_str": "851.20",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "294.00",
+          "total": "294.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "166.00",
+          "total": "498.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_16.png",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1016",
+      "raw_date": "2026-11-17",
+      "invoice_date": "2026-11-17",
+      "supplier_name": "Galloway-Wyatt Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "969.00",
+      "tax": "96.90",
+      "discount": null,
+      "shipping": "30.00",
+      "total": "1095.90",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "969.00",
+      "tax_str": "96.90",
+      "discount_str": null,
+      "shipping_str": "30.00",
+      "total_str": "1,095.90",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "3",
+          "unit_price": "183.00",
+          "total": "549.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "140.00",
+          "total": "420.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_17.jpg",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1017",
+      "raw_date": "2026-11-18",
+      "invoice_date": "2026-11-18",
+      "supplier_name": "James Group Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "565.00",
+      "tax": "56.50",
+      "discount": null,
+      "shipping": null,
+      "total": "621.50",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "565.00",
+      "tax_str": "56.50",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "621.50",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "2",
+          "unit_price": "236.00",
+          "total": "472.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "93.00",
+          "total": "93.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_18.png",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1018",
+      "raw_date": "2026-11-19",
+      "invoice_date": "2026-11-19",
+      "supplier_name": "Flowers, Martin and Kelly Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1461.00",
+      "tax": "146.10",
+      "discount": "20.00",
+      "shipping": null,
+      "total": "1587.10",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "1,461.00",
+      "tax_str": "146.10",
+      "discount_str": "20.00",
+      "shipping_str": null,
+      "total_str": "1,587.10",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "5",
+          "unit_price": "225.00",
+          "total": "1125.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "168.00",
+          "total": "336.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_19.jpg",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1019",
+      "raw_date": "2026-11-20",
+      "invoice_date": "2026-11-20",
+      "supplier_name": "Adams, Zuniga and Wong Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1218.00",
+      "tax": "121.80",
+      "discount": null,
+      "shipping": null,
+      "total": "1339.80",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "1,218.00",
+      "tax_str": "121.80",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "1,339.80",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "4",
+          "unit_price": "238.00",
+          "total": "952.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "133.00",
+          "total": "266.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "scanned_noisy_20.png",
+    "category": "scanned_image",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1020",
+      "raw_date": "2026-11-21",
+      "invoice_date": "2026-11-21",
+      "supplier_name": "Reid, Ferguson and Sanchez Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "347.00",
+      "tax": "34.70",
+      "discount": null,
+      "shipping": "30.00",
+      "total": "411.70",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "347.00",
+      "tax_str": "34.70",
+      "discount_str": null,
+      "shipping_str": "30.00",
+      "total_str": "411.70",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "217.00",
+          "total": "217.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "130.00",
+          "total": "130.00"
+        }
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "edge_math_mismatch_21.pdf",
+    "category": "edge_math_mismatch",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1021",
+      "raw_date": "2026-11-22",
+      "invoice_date": "2026-11-22",
+      "supplier_name": "Gray-Mayo Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1052.00",
+      "tax": "105.20",
+      "discount": "20.00",
+      "shipping": null,
+      "total": "1212.20",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "1,052.00",
+      "tax_str": "105.20",
+      "discount_str": "20.00",
+      "shipping_str": null,
+      "total_str": "1,212.20",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "4",
+          "unit_price": "237.00",
+          "total": "948.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "1",
+          "unit_price": "104.00",
+          "total": "104.00"
+        }
+      ],
+      "expected_needs_review": true
+    }
+  },
+  {
+    "filename": "edge_math_mismatch_22.pdf",
+    "category": "edge_math_mismatch",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1022",
+      "raw_date": "2026-11-23",
+      "invoice_date": "2026-11-23",
+      "supplier_name": "Watts, Robinson and Nguyen Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1659.00",
+      "tax": "165.90",
+      "discount": null,
+      "shipping": null,
+      "total": "1899.90",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "1,659.00",
+      "tax_str": "165.90",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "1,899.90",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "5",
+          "unit_price": "261.00",
+          "total": "1305.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "177.00",
+          "total": "354.00"
+        }
+      ],
+      "expected_needs_review": true
+    }
+  },
+  {
+    "filename": "edge_missing_inv_23.pdf",
+    "category": "edge_missing_inv",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": null,
+      "raw_date": "2026-11-24",
+      "invoice_date": "2026-11-24",
+      "supplier_name": "Perez Inc Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1570.00",
+      "tax": "157.00",
+      "discount": null,
+      "shipping": null,
+      "total": "1727.00",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "1,570.00",
+      "tax_str": "157.00",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "1,727.00",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "4",
+          "unit_price": "334.00",
+          "total": "1336.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "2",
+          "unit_price": "117.00",
+          "total": "234.00"
+        }
+      ],
+      "expected_needs_review": true
+    }
+  },
+  {
+    "filename": "edge_ambiguous_date_24.pdf",
+    "category": "edge_ambiguous_date",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1024",
+      "raw_date": "03/04/2026",
+      "invoice_date": "2026-04-03",
+      "supplier_name": "Morales-Jones Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "1049.00",
+      "tax": "104.90",
+      "discount": "20.00",
+      "shipping": "30.00",
+      "total": "1163.90",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "1,049.00",
+      "tax_str": "104.90",
+      "discount_str": "20.00",
+      "shipping_str": "30.00",
+      "total_str": "1,163.90",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "2",
+          "unit_price": "226.00",
+          "total": "452.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "199.00",
+          "total": "597.00"
+        }
+      ],
+      "expected_needs_review": true
+    }
+  },
+  {
+    "filename": "edge_duplicate_25.pdf",
+    "category": "edge_duplicate",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1001",
+      "raw_date": "2026-11-02",
+      "invoice_date": "2026-11-02",
+      "supplier_name": "Rodriguez, Figueroa and Sanchez Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "448.00",
+      "tax": "44.80",
+      "discount": null,
+      "shipping": null,
+      "total": "492.80",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "448.00",
+      "tax_str": "44.80",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "492.80",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "112.00",
+          "total": "112.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "112.00",
+          "total": "336.00"
+        }
+      ],
+      "expected_needs_review": true
+    }
+  },
+  {
+    "filename": "edge_duplicate_26.pdf",
+    "category": "edge_duplicate",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": "INV-2026-1001",
+      "raw_date": "2026-11-02",
+      "invoice_date": "2026-11-02",
+      "supplier_name": "Rodriguez, Figueroa and Sanchez Supplies",
+      "customer_name": "Care Guide BD",
+      "subtotal": "448.00",
+      "tax": "44.80",
+      "discount": null,
+      "shipping": null,
+      "total": "492.80",
+      "currency": "USD",
+      "currency_symbol": "USD",
+      "subtotal_str": "448.00",
+      "tax_str": "44.80",
+      "discount_str": null,
+      "shipping_str": null,
+      "total_str": "492.80",
+      "line_items": [
+        {
+          "description": "Medical Gloves Box",
+          "quantity": "1",
+          "unit_price": "112.00",
+          "total": "112.00"
+        },
+        {
+          "description": "Sanitizer Pack",
+          "quantity": "3",
+          "unit_price": "112.00",
+          "total": "336.00"
+        }
+      ],
+      "expected_needs_review": true
+    }
+  },
+  {
+    "filename": "ledger_master.xlsx",
+    "category": "spreadsheet",
+    "expected_status": "completed",
+    "ground_truth": null
+  },
+  {
+    "filename": "corrupt_header.pdf",
+    "category": "corrupted",
+    "expected_status": "failed",
+    "ground_truth": null
+  },
+  {
+    "filename": "corrupt_image.jpg",
+    "category": "corrupted",
+    "expected_status": "failed",
+    "ground_truth": null
+  },
+  {
+    "filename": "empty_file.pdf",
+    "category": "corrupted",
+    "expected_status": "failed",
+    "ground_truth": null
+  }
+]

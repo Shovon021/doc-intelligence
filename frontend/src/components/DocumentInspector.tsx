@@ -1,0 +1,323 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, Clock, RefreshCw, Save, X } from "lucide-react";
+import {
+  DocumentDetail,
+  ExtractedRecord,
+  getDocumentDetail,
+  reprocessDocument,
+  saveCorrection,
+} from "@/lib/api";
+
+interface Props {
+  documentId: string;
+  onClose: () => void;
+  onUpdated: () => void;
+}
+
+export default function DocumentInspector({ documentId, onClose, onUpdated }: Props) {
+  const [doc, setDoc] = useState<DocumentDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [activeRecordIdx, setActiveRecordIdx] = useState(0);
+  const [formState, setFormState] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<string | null>(null);
+
+  const loadDetail = async () => {
+    setLoading(true);
+    try {
+      const data = await getDocumentDetail(documentId);
+      setDoc(data);
+      const rec = data.records[activeRecordIdx] || data.records[0];
+      if (rec) syncForm(rec);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const syncForm = (rec: ExtractedRecord) => {
+    setFormState({
+      invoice_number: rec.invoice_number ?? "",
+      invoice_date: rec.invoice_date ?? "",
+      supplier_name: rec.supplier_name ?? "",
+      customer_name: rec.customer_name ?? "",
+      subtotal: rec.subtotal ?? "",
+      tax: rec.tax ?? "",
+      discount: rec.discount ?? "",
+      shipping: rec.shipping ?? "",
+      rounding: rec.rounding ?? "",
+      total: rec.total ?? "",
+      currency: rec.currency ?? "",
+    });
+  };
+
+  useEffect(() => {
+    loadDetail();
+  }, [documentId]);
+
+  const currentRecord = doc?.records[activeRecordIdx];
+
+  const handleSave = async (markVerified: boolean) => {
+    if (!doc || !currentRecord) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const payload: Record<string, unknown> = {
+        invoice_number: formState.invoice_number || null,
+        invoice_date: formState.invoice_date || null,
+        supplier_name: formState.supplier_name || null,
+        customer_name: formState.customer_name || null,
+        subtotal: formState.subtotal || null,
+        tax: formState.tax || null,
+        discount: formState.discount || null,
+        shipping: formState.shipping || null,
+        rounding: formState.rounding || null,
+        total: formState.total || null,
+        currency: formState.currency || null,
+        mark_verified: markVerified,
+        actor: "reviewer_ui",
+      };
+      await saveCorrection(doc.id, currentRecord.id, payload);
+      await loadDetail();
+      onUpdated();
+      setMessage("Saved correction and re-ran validation.");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed to save correction");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReprocess = async () => {
+    if (!doc) return;
+    await reprocessDocument(doc.id);
+    onUpdated();
+    await loadDetail();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b bg-slate-50 px-6 py-4">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              {doc?.original_filename || "Loading document..."}
+            </h2>
+            {doc && (
+              <p className="text-xs text-slate-500">
+                Type: {doc.file_type.toUpperCase()} • Pages: {doc.processed_pages}/{doc.page_count} • Status:{" "}
+                <span className="font-medium text-teal-700">{doc.status}</span>
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {doc && (
+              <button
+                onClick={handleReprocess}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Reprocess
+              </button>
+            )}
+            <button onClick={onClose} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {loading || !doc ? (
+          <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading document details...</div>
+        ) : (
+          <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-2">
+            {/* Left pane: Extracted Page Text / Spreadsheet Rows */}
+            <div className="flex flex-col overflow-y-auto border-r bg-slate-50/50 p-5">
+              <h3 className="mb-3 text-sm font-semibold text-slate-700">
+                Extracted Pages & OCR Text ({doc.pages.length})
+              </h3>
+              {doc.error_message && (
+                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <strong>{doc.error_code}:</strong> {doc.error_message}
+                </div>
+              )}
+              <div className="space-y-3">
+                {doc.pages.map((p) => (
+                  <div key={p.page_number} className="rounded-lg border bg-white p-3">
+                    <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500">
+                      <span className="font-medium text-slate-700">Page / Sheet {p.page_number}</span>
+                      <span>
+                        Method: {p.extraction_method}
+                        {p.ocr_confidence !== null ? ` • Conf: ${(p.ocr_confidence * 100).toFixed(0)}%` : ""}
+                      </span>
+                    </div>
+                    <pre className="max-h-56 overflow-auto whitespace-pre-wrap font-mono text-xs text-slate-700">
+                      {p.raw_text || "(No text extracted)"}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right pane: Structured Records, Validation & History */}
+            <div className="flex flex-col overflow-y-auto p-5">
+              {doc.records.length > 1 && (
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {doc.records.map((r, i) => (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        setActiveRecordIdx(i);
+                        syncForm(r);
+                      }}
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                        i === activeRecordIdx
+                          ? "bg-teal-600 text-white"
+                          : "border bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      Segment #{i + 1} (p.{r.page_start}-{r.page_end})
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {currentRecord ? (
+                <>
+                  {/* Validation Issues */}
+                  <div className="mb-4">
+                    {currentRecord.validation_issues.length === 0 ? (
+                      <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                        <CheckCircle2 className="h-4 w-4" />
+                        All validation & grounding checks passed.
+                      </div>
+                    ) : (
+                      <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
+                          <AlertTriangle className="h-4 w-4" />
+                          Validation & Grounding Flags ({currentRecord.validation_issues.length})
+                        </div>
+                        {currentRecord.validation_issues.map((issue) => (
+                          <div key={issue.id} className="text-xs text-amber-800">
+                            <span className="font-mono font-semibold">[{issue.rule_code}]</span> {issue.message}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Editable Fields */}
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      ["invoice_number", "Invoice Number"],
+                      ["invoice_date", "Invoice Date (YYYY-MM-DD)"],
+                      ["supplier_name", "Supplier Name"],
+                      ["customer_name", "Customer Name"],
+                      ["subtotal", "Subtotal"],
+                      ["tax", "Tax"],
+                      ["discount", "Discount"],
+                      ["shipping", "Shipping"],
+                      ["rounding", "Rounding"],
+                      ["total", "Total"],
+                      ["currency", "Currency"],
+                    ].map(([key, label]) => (
+                      <div key={key}>
+                        <label className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
+                        <input
+                          value={formState[key] ?? ""}
+                          onChange={(e) => setFormState((prev) => ({ ...prev, [key]: e.target.value }))}
+                          className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
+                        />
+                        {currentRecord.source_evidence_json?.[key] && (
+                          <p className="mt-0.5 truncate text-[11px] text-slate-400" title={currentRecord.source_evidence_json[key] || ""}>
+                            Evidence: &ldquo;{currentRecord.source_evidence_json[key]}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Line Items */}
+                  {currentRecord.line_items_json.length > 0 && (
+                    <div className="mt-4">
+                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Line Items ({currentRecord.line_items_json.length})
+                      </h4>
+                      <div className="overflow-x-auto rounded-lg border">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 text-slate-600">
+                            <tr>
+                              <th className="px-2.5 py-2">Description</th>
+                              <th className="px-2.5 py-2">Qty</th>
+                              <th className="px-2.5 py-2">Unit Price</th>
+                              <th className="px-2.5 py-2">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y">
+                            {currentRecord.line_items_json.map((li, idx) => (
+                              <tr key={idx}>
+                                <td className="px-2.5 py-1.5">{li.description || "-"}</td>
+                                <td className="px-2.5 py-1.5">{li.quantity || "-"}</td>
+                                <td className="px-2.5 py-1.5">{li.unit_price || "-"}</td>
+                                <td className="px-2.5 py-1.5 font-medium">{li.total || "-"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {message && (
+                    <p className="mt-3 text-xs font-medium text-teal-700">{message}</p>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      disabled={saving}
+                      onClick={() => handleSave(false)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                    >
+                      <Save className="h-3.5 w-3.5" /> Save & Re-Validate
+                    </button>
+                    <button
+                      disabled={saving}
+                      onClick={() => handleSave(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Save & Mark Verified
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                  {doc.spreadsheet_rows_json
+                    ? `Parsed ${doc.spreadsheet_rows_json.length} structured ledger rows for PDF-to-Excel cross-verification.`
+                    : "No structured invoice segments extracted for this document."}
+                </div>
+              )}
+
+              {/* Processing Audit History */}
+              <div className="mt-6 border-t pt-4">
+                <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <Clock className="h-3.5 w-3.5" /> Processing & Audit History
+                </h4>
+                <div className="space-y-1.5">
+                  {doc.history.map((h) => (
+                    <div key={h.id} className="flex items-center justify-between text-xs text-slate-600">
+                      <span>
+                        <span className="font-medium text-slate-800">{h.event_type}</span> ({h.actor})
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        {new Date(h.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

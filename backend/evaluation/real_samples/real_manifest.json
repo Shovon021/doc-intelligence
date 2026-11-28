@@ -1,0 +1,124 @@
+[
+  {
+    "filename": "AmazonWebServices.pdf",
+    "source_dataset": "real_public",
+    "source_url": "https://raw.githubusercontent.com/invoice-x/invoice2data/master/tests/compare/AmazonWebServices.pdf",
+    "license": "MIT (invoice-x/invoice2data test fixtures)",
+    "category": "real_digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "42183017",
+      "invoice_date": "2014-08-03",
+      "supplier_name": "Amazon Web Services, Inc.",
+      "customer_name": "iViveLabs Limited",
+      "subtotal": "4.11",
+      "tax": "0.00",
+      "total": "4.11",
+      "currency": "USD",
+      "line_items": [
+        {"description": "AWS Data Transfer", "quantity": "1", "unit_price": "0.01", "total": "0.01"},
+        {"description": "Amazon Elastic Compute Cloud", "quantity": "1", "unit_price": "1.87", "total": "1.87"},
+        {"description": "Amazon Glacier", "quantity": "1", "unit_price": "2.22", "total": "2.22"},
+        {"description": "Amazon Simple Storage Service", "quantity": "1", "unit_price": "0.01", "total": "0.01"}
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "AzureInterior.pdf",
+    "source_dataset": "real_public",
+    "source_url": "https://raw.githubusercontent.com/invoice-x/invoice2data/master/tests/compare/AzureInterior.pdf",
+    "license": "MIT (invoice-x/invoice2data test fixtures)",
+    "category": "real_digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "INV/2023/03/0008",
+      "invoice_date": "2023-03-20",
+      "supplier_name": "Azure Interior",
+      "customer_name": "YourCompany, Mitchell Admin",
+      "subtotal": "262.90",
+      "tax": "16.94",
+      "total": "279.84",
+      "currency": "USD",
+      "line_items": [
+        {"description": "Beeswax XL", "quantity": "1.00", "unit_price": "42.00", "total": "42.00"},
+        {"description": "Office Chair", "quantity": "1.00", "unit_price": "70.00", "total": "70.00"},
+        {"description": "Olive Oil", "quantity": "1.00", "unit_price": "1.00", "total": "0.90"},
+        {"description": "Luxury Truffles", "quantity": "15.00", "unit_price": "10.00", "total": "150.00"}
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "FlipkartInvoice.pdf",
+    "source_dataset": "real_public",
+    "source_url": "https://raw.githubusercontent.com/invoice-x/invoice2data/master/tests/compare/FlipkartInvoice.pdf",
+    "license": "MIT (invoice-x/invoice2data test fixtures)",
+    "category": "real_digital_pdf",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": "BLR_WFLD20151000982590",
+      "invoice_date": "2015-10-20",
+      "supplier_name": "WS Retail Services Pvt. Ltd.",
+      "customer_name": "Anushrut Singh",
+      "subtotal": "278.61",
+      "tax": "40.39",
+      "total": "319.00",
+      "currency": "INR",
+      "line_items": [
+        {"description": "SanDisk Ultra 16 GB MicroSDHC Class 10 48 MB/s Memory Card", "quantity": "1", "unit_price": "278.61", "total": "319.00"}
+      ],
+      "expected_needs_review": true
+    }
+  },
+  {
+    "filename": "QualityHosting.pdf",
+    "source_dataset": "real_public",
+    "source_url": "https://raw.githubusercontent.com/invoice-x/invoice2data/master/tests/compare/QualityHosting.pdf",
+    "license": "MIT (invoice-x/invoice2data test fixtures)",
+    "category": "real_digital_pdf",
+    "expected_status": "completed",
+    "ground_truth": {
+      "invoice_number": "30064443",
+      "invoice_date": "2014-05-07",
+      "supplier_name": "QualityHosting AG",
+      "customer_name": "iViveLabs Ltd.",
+      "subtotal": null,
+      "tax": null,
+      "total": "34.73",
+      "currency": "EUR",
+      "line_items": [
+        {"description": "Small Business QualityExchange 2010", "quantity": "1", "unit_price": "5.39", "total": "5.39"},
+        {"description": "Small Business QualityExchange 2010", "quantity": "1", "unit_price": "5.39", "total": "5.39"},
+        {"description": "Small Business QualityExchange 2010", "quantity": "1", "unit_price": "5.39", "total": "5.39"},
+        {"description": "Small Business QualityExchange 2010", "quantity": "1", "unit_price": "5.39", "total": "5.39"},
+        {"description": "Small Business QualityExchange 2010", "quantity": "1", "unit_price": "5.39", "total": "5.39"},
+        {"description": "Small Business StandardExchange 2010", "quantity": "1", "unit_price": "3.89", "total": "3.89"},
+        {"description": "Small Business StandardExchange 2010", "quantity": "1", "unit_price": "3.89", "total": "3.89"}
+      ],
+      "expected_needs_review": false
+    }
+  },
+  {
+    "filename": "FlipkartInvoice.png",
+    "source_dataset": "real_public",
+    "source_url": "https://raw.githubusercontent.com/invoice-x/invoice2data/master/tests/compare/FlipkartInvoice.png",
+    "license": "MIT (invoice-x/invoice2data test fixtures)",
+    "category": "real_scanned_image",
+    "expected_status": "needs_review",
+    "ground_truth": {
+      "invoice_number": "BLR_WFLD20151000982590",
+      "invoice_date": "2015-10-20",
+      "supplier_name": "WS Retail Services Pvt. Ltd.",
+      "customer_name": "Anushrut Singh",
+      "subtotal": "278.61",
+      "tax": "40.39",
+      "total": "319.00",
+      "currency": "INR",
+      "line_items": [
+        {"description": "SanDisk Ultra 16 GB MicroSDHC Class 10 48 MB/s Memory Card", "quantity": "1", "unit_price": "278.61", "total": "319.00"}
+      ],
+      "expected_needs_review": true
+    }
+  }
+]
