@@ -130,7 +130,16 @@ TOTAL                                  1916    281    85%
 - **Method:** Copied all `95` non-gitignored files (`git ls-files --cached --others --exclude-standard`) to `%TEMP%\doc-intel-fresh-sim`, copied `.env.example`, created a clean `python -m venv .venv_sim`, installed `backend/requirements.txt`, and ran `pytest tests/test_pipelines.py -q`.
 - **Result:** **`14 passed, 1 skipped in 20.42s`** (`test_tesseract_ocr_eng_and_ben` skipped without local Tesseract).
 
-## 4. Infrastructure Checks Not Executed Locally
+## 4. Verified GitHub Actions CI Run (`46187877792` — `ubuntu-latest`)
 
-- **Docker Compose Build & Live Stack Smoke Test:** Not run locally because Docker Engine is not installed on the local Windows machine. Defined and wired in `.github/workflows/ci.yml` (`postgres`, `redis`, `backend`, `worker`, `frontend`).
-- **Live PostgreSQL (`tsvector`, `pgvector`, `NUMERIC(14,2)`) & Linux Tesseract (`eng+ben`) Runs:** Verified structurally and wired in `.github/workflows/ci.yml`; skipped on the local SQLite/Windows host.
+- **Run URL / ID:** GitHub Actions Run `46187877792` (`2026-11-28T20:43:23Z`, commit `2719c10`, total duration `4m21s`)
+- **`test` Job (Live PostgreSQL `pgvector/pgvector:pg16` + Redis + `tesseract-ocr` `eng` & `ben`):**
+  - **`45 passed, 0 skipped, 0 failed` in `15.67s`**
+  - **Coverage:** **`85%`** (`1920` statements, `290` missed)
+  - Confirmed real `test_postgres_tsvector_keyword_search`, `test_postgres_pgvector_cosine_search`, `test_postgres_decimal_roundtrip`, and `test_tesseract_ocr_eng_and_ben` all **PASSED** on Linux CI.
+- **`docker-build` Job (`docker compose build`):**
+  - Built `doc-intelligence-backend:latest`, `doc-intelligence-worker:latest` (with pre-cached `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` and `tesseract-ocr-ben`), and `doc-intelligence-frontend:latest` cleanly.
+- **`frontend-build` Job (`npm ci && npm run build`):**
+  - Compiled cleanly in **`4.8s`**.
+
+*(Note: Docker Engine and `tesseract` binary are not installed on the local Windows workstation, so live Postgres/Tesseract and Docker builds were verified via GitHub Actions CI rather than locally.)*
