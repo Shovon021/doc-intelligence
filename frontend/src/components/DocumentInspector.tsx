@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock, RefreshCw, Save, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Eye, RefreshCw, Save, X } from "lucide-react";
 import {
+  API_PROXY_BASE,
   DocumentDetail,
   ExtractedRecord,
   getDocumentDetail,
@@ -23,6 +24,7 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
   const [activeRecordIdx, setActiveRecordIdx] = useState(0);
   const [formState, setFormState] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [leftView, setLeftView] = useState<"both" | "preview" | "text">("both");
 
   const loadDetail = async () => {
     setLoading(true);
@@ -130,32 +132,81 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
           <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading document details...</div>
         ) : (
           <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-2">
-            {/* Left pane: Extracted Page Text / Spreadsheet Rows */}
+            {/* Left pane: Original File Preview + Extracted Page Text */}
             <div className="flex flex-col overflow-y-auto border-r bg-slate-50/50 p-5">
-              <h3 className="mb-3 text-sm font-semibold text-slate-700">
-                Extracted Pages & OCR Text ({doc.pages.length})
-              </h3>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                  <Eye className="h-4 w-4 text-teal-600" />
+                  Document View & OCR Text ({doc.pages.length})
+                </h3>
+                <div className="flex rounded-lg border bg-white p-0.5 text-[11px]">
+                  {(["both", "preview", "text"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      onClick={() => setLeftView(mode)}
+                      className={`rounded-md px-2 py-0.5 capitalize ${
+                        leftView === mode ? "bg-teal-600 text-white" : "text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {leftView !== "text" && (
+                <div className="mb-4 overflow-hidden rounded-lg border bg-white p-2">
+                  {["jpg", "jpeg", "png", "webp"].includes(doc.file_type.toLowerCase()) ? (
+                    <img
+                      src={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
+                      alt={doc.original_filename}
+                      className="max-h-80 w-full rounded object-contain bg-slate-100"
+                    />
+                  ) : doc.file_type.toLowerCase() === "pdf" ? (
+                    <iframe
+                      src={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
+                      title={doc.original_filename}
+                      className="h-80 w-full rounded border-0"
+                    />
+                  ) : (
+                    <div className="flex items-center justify-between p-2 text-xs text-slate-600">
+                      <span>Inline preview not supported for `.{doc.file_type}` files.</span>
+                      <a
+                        href={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-teal-700 underline"
+                      >
+                        Download / Open File
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {doc.error_message && (
                 <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                   <strong>{doc.error_code}:</strong> {doc.error_message}
                 </div>
               )}
-              <div className="space-y-3">
-                {doc.pages.map((p) => (
-                  <div key={p.page_number} className="rounded-lg border bg-white p-3">
-                    <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500">
-                      <span className="font-medium text-slate-700">Page / Sheet {p.page_number}</span>
-                      <span>
-                        Method: {p.extraction_method}
-                        {p.ocr_confidence !== null ? ` • Conf: ${(p.ocr_confidence * 100).toFixed(0)}%` : ""}
-                      </span>
+              {leftView !== "preview" && (
+                <div className="space-y-3">
+                  {doc.pages.map((p) => (
+                    <div key={p.page_number} className="rounded-lg border bg-white p-3">
+                      <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500">
+                        <span className="font-medium text-slate-700">Page / Sheet {p.page_number}</span>
+                        <span>
+                          Method: {p.extraction_method}
+                          {p.ocr_confidence !== null ? ` • Conf: ${(p.ocr_confidence * 100).toFixed(0)}%` : ""}
+                        </span>
+                      </div>
+                      <pre className="max-h-56 overflow-auto whitespace-pre-wrap font-mono text-xs text-slate-700">
+                        {p.raw_text || "(No text extracted)"}
+                      </pre>
                     </div>
-                    <pre className="max-h-56 overflow-auto whitespace-pre-wrap font-mono text-xs text-slate-700">
-                      {p.raw_text || "(No text extracted)"}
-                    </pre>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Right pane: Structured Records, Validation & History */}
