@@ -17,7 +17,7 @@ def _build_engine():
     connect_args = {}
     if url.startswith("sqlite"):
         settings.storage_path  # ensure storage dir exists
-        connect_args = {"check_same_thread": False}
+        connect_args = {"check_same_thread": False, "timeout": 30}
     engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, future=True)
 
     if url.startswith("sqlite"):
@@ -26,6 +26,8 @@ def _build_engine():
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.execute("PRAGMA busy_timeout=30000")
             cursor.close()
 
     return engine
