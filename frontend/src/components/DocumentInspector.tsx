@@ -25,7 +25,7 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
   const [formState, setFormState] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [leftView, setLeftView] = useState<"both" | "preview" | "text">("both");
-  const [zoomFull, setZoomFull] = useState(false);
+  const [zoomScale, setZoomScale] = useState<number | null>(null); // null = Fit to Box
 
   const loadDetail = async () => {
     setLoading(true);
@@ -160,18 +160,39 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                     <>
                       <div className="flex items-center justify-between border-b bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
                         <span>Image Preview</span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
-                            onClick={() => setZoomFull(!zoomFull)}
+                            onClick={() =>
+                              setZoomScale((z) => (z === null ? 1.0 : Math.max(0.5, Number((z - 0.25).toFixed(2)))))
+                            }
+                            className="rounded border bg-white px-2 py-0.5 font-semibold hover:bg-slate-100"
+                            title="Zoom Out"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-[3.2rem] text-center font-mono text-[11px]">
+                            {zoomScale === null ? "Fit" : `${Math.round(zoomScale * 100)}%`}
+                          </span>
+                          <button
+                            onClick={() =>
+                              setZoomScale((z) => (z === null ? 1.5 : Math.min(3.5, Number((z + 0.25).toFixed(2)))))
+                            }
+                            className="rounded border bg-white px-2 py-0.5 font-semibold hover:bg-slate-100"
+                            title="Zoom In"
+                          >
+                            +
+                          </button>
+                          <button
+                            onClick={() => setZoomScale(null)}
                             className="rounded border bg-white px-2 py-0.5 hover:bg-slate-100"
                           >
-                            {zoomFull ? "Fit to Box" : "100% Zoom"}
+                            Fit
                           </button>
                           <a
                             href={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-medium text-teal-700 underline"
+                            className="ml-1 font-medium text-teal-700 underline"
                           >
                             Open Full Size ↗
                           </a>
@@ -185,10 +206,11 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                         <img
                           src={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
                           alt={doc.original_filename}
+                          style={zoomScale === null ? undefined : { width: `${zoomScale * 100}%`, maxWidth: "none" }}
                           className={
-                            zoomFull
-                              ? "mx-auto max-w-none"
-                              : "mx-auto h-full w-full object-contain"
+                            zoomScale === null
+                              ? "mx-auto h-full w-full object-contain"
+                              : "mx-auto h-auto max-w-none"
                           }
                         />
                       </div>
