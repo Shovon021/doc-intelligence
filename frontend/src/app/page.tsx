@@ -5,12 +5,14 @@ import {
   AlertCircle,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileSearch,
   FileSpreadsheet,
   GitCompare,
   KeyRound,
   RefreshCw,
   Search,
+  Sparkles,
   UploadCloud,
 } from "lucide-react";
 import DocumentInspector from "@/components/DocumentInspector";
@@ -19,13 +21,16 @@ import {
   CrossVerificationItem,
   DocumentSummary,
   getApiKey,
+  getLlmConfig,
   listCrossVerification,
   listDocuments,
+  LLM_PROVIDER_OPTIONS,
   reprocessAllFailed,
   runCrossVerification,
   searchDocuments,
   SearchResult,
   setApiKey,
+  setLlmConfig,
   uploadFiles,
 } from "@/lib/api";
 
@@ -39,6 +44,10 @@ export default function HomePage() {
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [showKeyInput, setShowKeyInput] = useState(false);
+  const [llmProvider, setLlmProvider] = useState("");
+  const [llmModel, setLlmModel] = useState("");
+  const [llmApiKey, setLlmApiKey] = useState("");
+  const [llmNotice, setLlmNotice] = useState<string | null>(null);
 
   // Search state
   const [query, setQuery] = useState("");
@@ -55,6 +64,10 @@ export default function HomePage() {
 
   useEffect(() => {
     setApiKeyInput(getApiKey());
+    const cfg = getLlmConfig();
+    setLlmProvider(cfg.provider);
+    setLlmModel(cfg.model);
+    setLlmApiKey(cfg.apiKey);
   }, []);
 
   const refreshDocs = useCallback(async () => {
@@ -174,32 +187,129 @@ export default function HomePage() {
             </button>
             <button
               onClick={() => setShowKeyInput(!showKeyInput)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                llmApiKey && llmProvider
+                  ? "border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
             >
-              <KeyRound className="h-3.5 w-3.5" /> API Key
+              <Sparkles className="h-3.5 w-3.5" />
+              {llmApiKey && llmProvider ? `LLM: ${llmProvider.toUpperCase()}` : "LLM & API Key"}
             </button>
           </div>
         </div>
         {showKeyInput && (
-          <div className="border-t bg-slate-50 px-6 py-2.5">
-            <div className="mx-auto flex max-w-7xl items-center gap-2">
-              <input
-                type="password"
-                value={apiKeyInput}
-                onChange={(e) => setApiKeyInput(e.target.value)}
-                placeholder="Optional X-API-Key override (server proxy injects API_KEY)"
-                className="w-96 rounded-md border px-2.5 py-1 text-xs"
-              />
-              <button
-                onClick={() => {
-                  setApiKey(apiKeyInput);
-                  setShowKeyInput(false);
-                  refreshDocs();
-                }}
-                className="rounded-md bg-teal-600 px-3 py-1 text-xs font-medium text-white"
-              >
-                Save Key
-              </button>
+          <div className="border-t bg-slate-50 px-6 py-3.5">
+            <div className="mx-auto max-w-7xl space-y-3">
+              {/* BYOK Free & Paid LLM Provider Selector */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-700">LLM Extractor (Free / Paid):</span>
+                <select
+                  value={llmProvider}
+                  onChange={(e) => {
+                    const pid = e.target.value;
+                    setLlmProvider(pid);
+                    const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === pid);
+                    setLlmModel(opt?.defaultModel || "");
+                    setLlmNotice(null);
+                  }}
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                >
+                  {LLM_PROVIDER_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {llmProvider && (
+                  <>
+                    <input
+                      value={llmModel}
+                      onChange={(e) => setLlmModel(e.target.value)}
+                      placeholder="Model ID"
+                      className="w-56 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                    />
+                    <input
+                      type="password"
+                      value={llmApiKey}
+                      onChange={(e) => setLlmApiKey(e.target.value)}
+                      placeholder={`Paste ${llmProvider.toUpperCase()} API Key`}
+                      className="w-64 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                    />
+                    {(() => {
+                      const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === llmProvider);
+                      return opt?.signupUrl ? (
+                        <a
+                          href={opt.signupUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-teal-300 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
+                        >
+                          Get {opt.tier === "free" ? "Free" : ""} Key <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null;
+                    })()}
+                  </>
+                )}
+                <button
+                  onClick={() => {
+                    setLlmConfig({ provider: llmProvider, apiKey: llmApiKey, model: llmModel });
+                    setApiKey(apiKeyInput);
+                    setLlmNotice(
+                      llmProvider && llmApiKey.trim()
+                        ? `Active in session: ${llmProvider.toUpperCase()} (${llmModel || "default"})`
+                        : "Cleared session key; using server default."
+                    );
+                    refreshDocs();
+                  }}
+                  className="rounded-md bg-teal-600 px-3 py-1 text-xs font-medium text-white hover:bg-teal-700"
+                >
+                  Save Session Key
+                </button>
+                {(llmApiKey || llmProvider) && (
+                  <button
+                    onClick={() => {
+                      setLlmProvider("");
+                      setLlmModel("");
+                      setLlmApiKey("");
+                      setLlmConfig({ provider: "", apiKey: "", model: "" });
+                      setLlmNotice("Cleared BYOK key.");
+                    }}
+                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-100"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {/* Quick direct links + optional backend API key override */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>Direct key links:</span>
+                  {LLM_PROVIDER_OPTIONS.filter((o) => o.signupUrl).map((o) => (
+                    <a
+                      key={o.id}
+                      href={o.signupUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-teal-700 underline hover:text-teal-900"
+                    >
+                      {o.id === "gemini" ? "Gemini (Free)" : o.id === "groq" ? "Groq (Free)" : o.id === "openrouter" ? "OpenRouter (Free/Paid)" : o.id === "openai" ? "OpenAI (Paid)" : "Anthropic (Paid)"}
+                    </a>
+                  ))}
+                  {llmNotice && <span className="font-medium text-teal-700">• {llmNotice}</span>}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <KeyRound className="h-3 w-3" />
+                  <input
+                    type="password"
+                    value={apiKeyInput}
+                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    placeholder="Optional X-API-Key override"
+                    className="w-48 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px]"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}

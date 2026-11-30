@@ -76,7 +76,10 @@ def _refresh_batch_status(db, batch_id: str | None) -> None:
         batch.status = "completed"
 
 
-def process_document_pipeline(document_id: str) -> str:
+def process_document_pipeline(
+    document_id: str,
+    llm_override: dict | None = None,
+) -> str:
     """
     Process a queued/failed document end-to-end with page-level DB checkpoints.
     Supports resume from last completed page for large (~1,000-page) PDFs.
@@ -233,7 +236,9 @@ def process_document_pipeline(document_id: str) -> str:
             db.flush()
 
             for seg in segments:
-                payload, grounding_flags, raw_llm_json, cache_hit = extract_invoice_with_cache(db, seg.text)
+                payload, grounding_flags, raw_llm_json, cache_hit = extract_invoice_with_cache(
+                    db, seg.text, llm_override=llm_override
+                )
 
                 rec = db.execute(
                     select(ExtractedRecord).where(

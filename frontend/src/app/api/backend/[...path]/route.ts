@@ -26,6 +26,12 @@ async function proxyRequest(
     forwardHeaders.set("X-API-Key", effectiveKey);
   }
 
+  // Forward optional user BYOK LLM settings for in-memory extraction
+  for (const h of ["x-llm-provider", "x-llm-api-key", "x-llm-model"]) {
+    const val = req.headers.get(h);
+    if (val) forwardHeaders.set(h, val);
+  }
+
   const method = req.method.toUpperCase();
   const body = method === "GET" || method === "HEAD" ? undefined : await req.arrayBuffer();
 

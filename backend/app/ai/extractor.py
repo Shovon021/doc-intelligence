@@ -181,28 +181,59 @@ def _heuristic_extract(text: str) -> Dict[str, Any]:
     }
 
 
-def _invoke_provider_once(document_text: str) -> Dict[str, Any]:
+DEFAULT_PROVIDER_MODELS: Dict[str, str] = {
+    "gemini": "gemini-2.5-flash",
+    "groq": "llama-3.3-70b-versatile",
+    "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
+    "openai": "gpt-4o-mini",
+    "anthropic": "claude-3-5-haiku-latest",
+}
+
+OPENAI_COMPATIBLE_BASE_URLS: Dict[str, Optional[str]] = {
+    "openai": None,
+    "groq": "https://api.groq.com/openai/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+}
+
+
+def _resolve_llm_config(llm_override: Optional[Dict[str, Optional[str]]] = None) -> Tuple[str, str, str]:
+    """Resolve effective (provider, api_key, model) from per-request BYOK override or server settings."""
     settings = get_settings()
-    provider = settings.LLM_PROVIDER.lower()
-    api_key = settings.LLM_API_KEY
+    if llm_override and (llm_override.get("api_key") or "").strip():
+        provider = (llm_override.get("provider") or settings.LLM_PROVIDER or "openai").strip().lower()
+        api_key = (llm_override.get("api_key") or "").strip()
+        model = (llm_override.get("model") or "").strip() or DEFAULT_PROVIDER_MODELS.get(provider, settings.LLM_MODEL)
+        return provider, api_key, model
+    return settings.LLM_PROVIDER.lower(), settings.LLM_API_KEY, settings.LLM_MODEL
+
+
+def _invoke_provider_once(
+    document_text: str,
+    llm_override: Optional[Dict[str, Optional[str]]] = None,
+) -> Dict[str, Any]:
+    settings = get_settings()
+    provider, api_key, model = _resolve_llm_config(llm_override)
 
     if provider == "mock" or not api_key:
         return _heuristic_extract(document_text)
 
     user_prompt = USER_PROMPT_TEMPLATE.format(document_text=document_text[:28000])
 
-    if provider == "openai":
+    if provider in OPENAI_COMPATIBLE_BASE_URLS:
         from openai import OpenAI
-        client = OpenAI(api_key=api_key, timeout=settings.LLM_TIMEOUT_SECONDS)
-        resp = client.chat.completions.create(
-            model=settings.LLM_MODEL,
-            temperature=0,
-            response_format={"type": "json_object"},
-            messages=[
+        base_url = OPENAI_COMPATIBLE_BASE_URLS[provider]
+        client = OpenAI(api_key=api_key, base_url=base_url, timeout=settings.LLM_TIMEOUT_SECONDS)
+        kwargs: Dict[str, Any] = {
+            "model": model,
+            "temperature": 0,
+            "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-        )
+        }
+        if provider in {"openai", "groq"}:
+            kwargs["response_format"] = {"type": "json_object"}
+        resp = client.chat.completions.create(**kwargs)
         content = resp.choices[0].message.content or "{}"
         return json.loads(_strip_json_fences(content))
 
@@ -211,7 +242,7 @@ def _invoke_provider_once(document_text: str) -> Dict[str, Any]:
         from google.genai import types
         client = genai.Client(api_key=api_key)
         resp = client.models.generate_content(
-            model=settings.LLM_MODEL,
+            model=model,
             contents=f"{SYSTEM_PROMPT}\n\n{user_prompt}",
             config=types.GenerateContentConfig(
                 temperature=0,
@@ -224,7 +255,7 @@ def _invoke_provider_once(document_text: str) -> Dict[str, Any]:
         from anthropic import Anthropic
         client = Anthropic(api_key=api_key, timeout=settings.LLM_TIMEOUT_SECONDS)
         resp = client.messages.create(
-            model=settings.LLM_MODEL,
+            model=model,
             max_tokens=2048,
             temperature=0,
             system=SYSTEM_PROMPT,
@@ -236,7 +267,10 @@ def _invoke_provider_once(document_text: str) -> Dict[str, Any]:
     return _heuristic_extract(document_text)
 
 
-def _call_llm_provider(document_text: str) -> Dict[str, Any]:
+def _call_llm_provider(
+    document_text: str,
+    llm_override: Optional[Dict[str, Optional[str]]] = None,
+) -> Dict[str, Any]:
     """Call configured LLM provider with bounded retry on timeouts and malformed JSON responses."""
     settings = get_settings()
     max_attempts = max(1, 1 + settings.LLM_MAX_RETRIES)
@@ -244,7 +278,7 @@ def _call_llm_provider(document_text: str) -> Dict[str, Any]:
 
     for attempt in range(1, max_attempts + 1):
         try:
-            result = _invoke_provider_once(document_text)
+            result = _invoke_provider_once(document_text, llm_override=llm_override)
             if not isinstance(result, dict):
                 raise ValueError("LLM response JSON must be an object")
             return result
@@ -396,6 +430,7 @@ def verify_grounding(
 def extract_invoice_with_cache(
     db: Session,
     segment_text: str,
+    llm_override: Optional[Dict[str, Optional[str]]] = None,
 ) -> Tuple[ExtractedInvoicePayload, List[str], Dict[str, Any], bool]:
     """
     Extract structured invoice JSON with DB caching by (segment_text + prompt_version + model),
@@ -403,7 +438,8 @@ def extract_invoice_with_cache(
     Returns (payload, grounding_flags, raw_llm_json, cache_hit).
     """
     settings = get_settings()
-    model_id = settings.LLM_MODEL if (settings.LLM_PROVIDER != "mock" and settings.LLM_API_KEY) else "mock-heuristic"
+    provider, api_key, model = _resolve_llm_config(llm_override)
+    model_id = f"{provider}:{model}" if (provider != "mock" and api_key) else "mock-heuristic"
     key_material = f"{model_id}:{settings.LLM_PROMPT_VERSION}:{segment_text}".encode("utf-8")
     cache_key = hashlib.sha256(key_material).hexdigest()
 
@@ -412,7 +448,7 @@ def extract_invoice_with_cache(
         raw_dict = cached.response_json
         cache_hit = True
     else:
-        raw_dict = _call_llm_provider(segment_text)
+        raw_dict = _call_llm_provider(segment_text, llm_override=llm_override)
         cache_entry = LlmCache(
             cache_key=cache_key,
             model=model_id,

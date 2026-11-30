@@ -59,6 +59,16 @@ from app.workers.tasks import enqueue_document_processing
 router = APIRouter()
 
 
+def _extract_llm_override(request: Request) -> Optional[Dict[str, str]]:
+    """Read optional BYOK LLM headers passed from the UI session (kept strictly in-memory, never persisted)."""
+    api_key = (request.headers.get("x-llm-api-key") or "").strip()
+    if not api_key:
+        return None
+    provider = (request.headers.get("x-llm-provider") or "gemini").strip().lower()
+    model = (request.headers.get("x-llm-model") or "").strip()
+    return {"provider": provider, "api_key": api_key, "model": model}
+
+
 @router.get("/health", tags=["system"])
 def health_check(db: Session = Depends(get_db)):
     settings = get_settings()
@@ -204,9 +214,10 @@ async def upload_documents(
     db.commit()
 
     # Enqueue valid queued docs after DB commit
+    llm_override = _extract_llm_override(request)
     for d in created_docs:
         if d["status"] == "queued":
-            enqueue_document_processing(d["id"], background_tasks=background_tasks)
+            enqueue_document_processing(d["id"], background_tasks=background_tasks, llm_override=llm_override)
 
     return {"batch_id": batch.id, "documents": created_docs}
 
@@ -452,6 +463,7 @@ def apply_manual_correction(
 @router.post("/api/documents/{document_id}/reprocess", dependencies=[Depends(verify_api_key)], tags=["documents"])
 def reprocess_document(
     document_id: str,
+    request: Request,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
@@ -470,12 +482,17 @@ def reprocess_document(
         )
     )
     db.commit()
-    task_id = enqueue_document_processing(doc.id, background_tasks=background_tasks)
+    task_id = enqueue_document_processing(
+        doc.id,
+        background_tasks=background_tasks,
+        llm_override=_extract_llm_override(request),
+    )
     return {"document_id": doc.id, "status": "queued", "task_id": task_id}
 
 
 @router.post("/api/documents/reprocess-failed", dependencies=[Depends(verify_api_key)], tags=["documents"])
 def reprocess_all_failed(
+    request: Request,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
@@ -490,8 +507,9 @@ def reprocess_all_failed(
         db.add(ProcessingHistory(document_id=doc.id, event_type="reprocess_requested", actor="api", details_json={}))
         requeued.append(doc.id)
     db.commit()
+    llm_override = _extract_llm_override(request)
     for doc_id in requeued:
-        enqueue_document_processing(doc_id, background_tasks=background_tasks)
+        enqueue_document_processing(doc_id, background_tasks=background_tasks, llm_override=llm_override)
     return {"requeued_count": len(requeued), "document_ids": requeued}
 
 

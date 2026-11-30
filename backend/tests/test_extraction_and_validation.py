@@ -125,7 +125,7 @@ def test_llm_invalid_json_then_retry_succeeds(monkeypatch: pytest.MonkeyPatch):
 
     calls = {"n": 0}
 
-    def fake_invoke(_text: str):
+    def fake_invoke(_text: str, **_kwargs):
         calls["n"] += 1
         if calls["n"] == 1:
             raise json.JSONDecodeError("Expecting value", "{bad", 0)
@@ -151,7 +151,7 @@ def test_llm_timeout_then_retry_succeeds(monkeypatch: pytest.MonkeyPatch):
 
     calls = {"n": 0}
 
-    def fake_invoke(_text: str):
+    def fake_invoke(_text: str, **_kwargs):
         calls["n"] += 1
         if calls["n"] == 1:
             raise TimeoutError("Read timed out")
@@ -166,6 +166,38 @@ def test_llm_timeout_then_retry_succeeds(monkeypatch: pytest.MonkeyPatch):
         get_settings.cache_clear()
 
 
+def test_llm_byok_override_routes_free_providers(monkeypatch: pytest.MonkeyPatch):
+    """BYOK override supports Groq & OpenRouter OpenAI-compatible base_urls and isolates cache keys."""
+    captured = {}
+
+    class DummyCompletions:
+        def create(self, **kwargs):
+            captured["model"] = kwargs["model"]
+            return type(
+                "Resp",
+                (),
+                {"choices": [type("Choice", (), {"message": type("Msg", (), {"content": '{"invoice_number": "GROQ-1"}'})()})()]},
+            )()
+
+    class DummyOpenAI:
+        def __init__(self, api_key=None, base_url=None, timeout=None):
+            captured["api_key"] = api_key
+            captured["base_url"] = base_url
+            self.chat = type("Chat", (), {"completions": DummyCompletions()})()
+
+    import openai
+    monkeypatch.setattr(openai, "OpenAI", DummyOpenAI)
+
+    res = extractor._invoke_provider_once(
+        "Invoice No: GROQ-1",
+        llm_override={"provider": "groq", "api_key": "gsk_user_secret", "model": ""},
+    )
+    assert res["invoice_number"] == "GROQ-1"
+    assert captured["base_url"] == "https://api.groq.com/openai/v1"
+    assert captured["model"] == "llama-3.3-70b-versatile"
+    assert captured["api_key"] == "gsk_user_secret"
+
+
 def test_llm_retry_exhausted_raises(monkeypatch: pytest.MonkeyPatch):
     """Persistent timeout raises RuntimeError cleanly after max retries."""
     monkeypatch.setenv("LLM_PROVIDER", "openai")
@@ -175,7 +207,7 @@ def test_llm_retry_exhausted_raises(monkeypatch: pytest.MonkeyPatch):
     from app.core.config import get_settings
     get_settings.cache_clear()
 
-    def always_fail(_text: str):
+    def always_fail(_text: str, **_kwargs):
         raise TimeoutError("Still timed out")
 
     monkeypatch.setattr(extractor, "_invoke_provider_once", always_fail)

@@ -19,6 +19,47 @@ export function setApiKey(key: string): void {
   }
 }
 
+export interface LlmConfig {
+  provider: string; // "" (server default) | "gemini" | "groq" | "openrouter" | "openai" | "anthropic"
+  apiKey: string;
+  model: string;
+}
+
+export const LLM_PROVIDER_OPTIONS = [
+  { id: "", label: "Server Default (.env / Fallback)", tier: "auto", defaultModel: "", signupUrl: "" },
+  { id: "gemini", label: "Google Gemini (Free Tier)", tier: "free", defaultModel: "gemini-2.5-flash", signupUrl: "https://aistudio.google.com/apikey" },
+  { id: "groq", label: "Groq — Llama 3.3 70B (Free Tier)", tier: "free", defaultModel: "llama-3.3-70b-versatile", signupUrl: "https://console.groq.com/keys" },
+  { id: "openrouter", label: "OpenRouter (Free & Paid Models)", tier: "free", defaultModel: "meta-llama/llama-3.3-70b-instruct:free", signupUrl: "https://openrouter.ai/keys" },
+  { id: "openai", label: "OpenAI (Paid)", tier: "paid", defaultModel: "gpt-4o-mini", signupUrl: "https://platform.openai.com/api-keys" },
+  { id: "anthropic", label: "Anthropic Claude (Paid)", tier: "paid", defaultModel: "claude-3-5-haiku-latest", signupUrl: "https://console.anthropic.com/settings/keys" },
+];
+
+export function getLlmConfig(): LlmConfig {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage.getItem("doc_intel_llm_config");
+      if (raw) return JSON.parse(raw) as LlmConfig;
+    } catch {
+      // ignore invalid session JSON
+    }
+  }
+  return { provider: "", apiKey: "", model: "" };
+}
+
+export function setLlmConfig(cfg: LlmConfig): void {
+  if (typeof window !== "undefined") {
+    if (!cfg.apiKey.trim()) {
+      window.sessionStorage.removeItem("doc_intel_llm_config");
+    } else {
+      window.sessionStorage.setItem("doc_intel_llm_config", JSON.stringify({
+        provider: cfg.provider,
+        apiKey: cfg.apiKey.trim(),
+        model: cfg.model.trim(),
+      }));
+    }
+  }
+}
+
 export interface DocumentSummary {
   id: string;
   batch_id: string | null;
@@ -134,6 +175,12 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const overrideKey = getApiKey();
   if (overrideKey) {
     headers.set("X-API-Key", overrideKey);
+  }
+  const llm = getLlmConfig();
+  if (llm.apiKey && llm.provider) {
+    headers.set("X-LLM-Provider", llm.provider);
+    headers.set("X-LLM-API-Key", llm.apiKey);
+    if (llm.model) headers.set("X-LLM-Model", llm.model);
   }
   const res = await fetch(`${API_PROXY_BASE}${path}`, { ...init, headers });
   if (!res.ok) {
