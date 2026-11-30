@@ -182,7 +182,7 @@ def _heuristic_extract(text: str) -> Dict[str, Any]:
 
 
 DEFAULT_PROVIDER_MODELS: Dict[str, str] = {
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-3.8-flash",
     "groq": "openai/gpt-oss-120b",
     "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
     "xai": "grok-3-mini",
