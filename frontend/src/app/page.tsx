@@ -347,7 +347,7 @@ export default function HomePage() {
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-teal-300 bg-white p-8 text-center transition hover:border-teal-500 hover:bg-teal-50/30">
               <UploadCloud className="mb-2 h-9 w-9 text-teal-600" />
               <span className="text-sm font-semibold text-slate-800">
-                {uploading ? "Uploading & streaming to queue..." : "Drop or click to upload PDF, JPG, PNG, TIFF, XLSX, XLS, CSV"}
+                {uploading ? "Uploading & streaming to queue..." : "Drop or click to upload PDF, JPG, PNG, TIFF, WEBP, XLSX, XLS, CSV"}
               </span>
               <span className="mt-1 text-xs text-slate-500">
                 Supports multi-page PDFs (1,000+ pages chunked), multi-sheet workbooks, and Bangla/English OCR
@@ -355,7 +355,7 @@ export default function HomePage() {
               <input
                 type="file"
                 multiple
-                accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.xlsx,.xls,.csv"
+                accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.xlsx,.xls,.csv"
                 onChange={(e) => handleFileChange(e.target.files)}
                 className="hidden"
               />

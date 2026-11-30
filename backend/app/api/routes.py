@@ -304,6 +304,7 @@ def preview_document_file(document_id: str, db: Session = Depends(get_db)):
         "png": "image/png",
         "tif": "image/tiff",
         "tiff": "image/tiff",
+        "webp": "image/webp",
         "csv": "text/csv",
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "xls": "application/vnd.ms-excel",

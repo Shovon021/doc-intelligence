@@ -13,7 +13,7 @@ from app.core.config import get_settings
 
 limiter = Limiter(key_func=get_remote_address)
 
-ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff", ".xlsx", ".xls", ".csv"}
+ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".xlsx", ".xls", ".csv"}
 
 MAGIC_SIGNATURES = {
     ".pdf": [b"%PDF-"],
@@ -86,6 +86,11 @@ def validate_magic_bytes(file_path: Path, extension: str) -> Tuple[bool, Optiona
         if b"\x00" in header or header.startswith((b"PK\x03\x04", b"%PDF-", b"\x89PNG", b"\xff\xd8\xff")):
             return False, "File content does not match CSV text format"
         return True, None
+
+    if ext == ".webp":
+        if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+            return True, None
+        return False, "File header signature does not match WebP (RIFF/WEBP) format"
 
     expected = MAGIC_SIGNATURES.get(ext, [])
     if any(header.startswith(sig) for sig in expected):

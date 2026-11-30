@@ -198,6 +198,27 @@ def test_image_ocr_multiframe_tiff_and_corrupt_image(tmp_path: Path):
         extract_image_file(bad_img)
 
 
+def test_webp_magic_bytes_and_ocr(tmp_path: Path):
+    from app.core.security import validate_magic_bytes
+    img = Image.new("RGB", (600, 250), color="white")
+    ImageDraw.Draw(img).text((30, 30), "Invoice No: WEBP-101\nTotal: 99.00 USD", fill="black")
+    webp_path = tmp_path / "inv.webp"
+    img.save(webp_path, format="WEBP")
+
+    ok, err = validate_magic_bytes(webp_path, ".webp")
+    assert ok is True and err is None
+
+    res = extract_image_file(webp_path)
+    assert len(res) == 1
+    assert res[0].engine in {"tesseract", "rapidocr"}
+
+    # Spoofed RIFF WAVE claiming to be .webp must fail
+    fake_webp = tmp_path / "fake.webp"
+    fake_webp.write_bytes(b"RIFF\x00\x00\x00\x00WAVEfmt ")
+    ok_fake, err_fake = validate_magic_bytes(fake_webp, ".webp")
+    assert ok_fake is False and err_fake is not None
+
+
 def test_noisy_rotated_image_ocr(tmp_path: Path):
     img = Image.new("RGB", (1200, 400), color=(240, 240, 240))
     draw = ImageDraw.Draw(img)

@@ -167,7 +167,7 @@ def process_document_pipeline(
                 db.commit()
                 segments = segment_pages_into_invoices(parsed_pages)
 
-            elif ftype in {"jpg", "jpeg", "png", "tif", "tiff"}:
+            elif ftype in {"jpg", "jpeg", "png", "tif", "tiff", "webp"}:
                 ocr_results = extract_image_file(file_path)
                 doc.page_count = len(ocr_results)
                 doc.processed_pages = len(ocr_results)

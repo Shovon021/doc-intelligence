@@ -71,7 +71,7 @@ def run_cross_verification(
     all_docs = db.execute(doc_stmt).scalars().all()
     doc_by_id = {d.id: d for d in all_docs}
 
-    pdf_like_types = {"pdf", "jpg", "jpeg", "png", "tif", "tiff"}
+    pdf_like_types = {"pdf", "jpg", "jpeg", "png", "tif", "tiff", "webp"}
     sheet_types = {"xlsx", "xls", "csv"}
 
     records_stmt = select(ExtractedRecord)
