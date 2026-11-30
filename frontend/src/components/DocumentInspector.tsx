@@ -25,6 +25,7 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
   const [formState, setFormState] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [leftView, setLeftView] = useState<"both" | "preview" | "text">("both");
+  const [zoomFull, setZoomFull] = useState(false);
 
   const loadDetail = async () => {
     setLoading(true);
@@ -144,9 +145,8 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                     <button
                       key={mode}
                       onClick={() => setLeftView(mode)}
-                      className={`rounded-md px-2 py-0.5 capitalize ${
-                        leftView === mode ? "bg-teal-600 text-white" : "text-slate-600 hover:bg-slate-100"
-                      }`}
+                      className={`rounded-md px-2 py-0.5 capitalize ${leftView === mode ? "bg-teal-600 text-white" : "text-slate-600 hover:bg-slate-100"
+                        }`}
                     >
                       {mode}
                     </button>
@@ -155,21 +155,52 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
               </div>
 
               {leftView !== "text" && (
-                <div className="mb-4 overflow-hidden rounded-lg border bg-white p-2">
+                <div className="mb-4 shrink-0 overflow-hidden rounded-lg border bg-white">
                   {["jpg", "jpeg", "png", "webp"].includes(doc.file_type.toLowerCase()) ? (
-                    <img
-                      src={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
-                      alt={doc.original_filename}
-                      className="max-h-80 w-full rounded object-contain bg-slate-100"
-                    />
+                    <>
+                      <div className="flex items-center justify-between border-b bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
+                        <span>Image Preview</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setZoomFull(!zoomFull)}
+                            className="rounded border bg-white px-2 py-0.5 hover:bg-slate-100"
+                          >
+                            {zoomFull ? "Fit to Box" : "100% Zoom"}
+                          </button>
+                          <a
+                            href={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-teal-700 underline"
+                          >
+                            Open Full Size ↗
+                          </a>
+                        </div>
+                      </div>
+                      <div
+                        className={`overflow-auto bg-slate-100 p-2 ${
+                          leftView === "preview" ? "h-[62vh]" : "h-72"
+                        }`}
+                      >
+                        <img
+                          src={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
+                          alt={doc.original_filename}
+                          className={
+                            zoomFull
+                              ? "mx-auto max-w-none"
+                              : "mx-auto h-full w-full object-contain"
+                          }
+                        />
+                      </div>
+                    </>
                   ) : doc.file_type.toLowerCase() === "pdf" ? (
                     <iframe
                       src={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
                       title={doc.original_filename}
-                      className="h-80 w-full rounded border-0"
+                      className={`w-full border-0 ${leftView === "preview" ? "h-[65vh]" : "h-80"}`}
                     />
                   ) : (
-                    <div className="flex items-center justify-between p-2 text-xs text-slate-600">
+                    <div className="flex items-center justify-between p-3 text-xs text-slate-600">
                       <span>Inline preview not supported for `.{doc.file_type}` files.</span>
                       <a
                         href={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
@@ -220,11 +251,10 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                         setActiveRecordIdx(i);
                         syncForm(r);
                       }}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                        i === activeRecordIdx
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium ${i === activeRecordIdx
                           ? "bg-teal-600 text-white"
                           : "border bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       Segment #{i + 1} (p.{r.page_start}-{r.page_end})
                     </button>
