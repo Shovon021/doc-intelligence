@@ -196,6 +196,61 @@ OPENAI_COMPATIBLE_BASE_URLS: Dict[str, Optional[str]] = {
 }
 
 
+def detect_provider_from_key(api_key: str) -> Optional[str]:
+    """Infer LLM provider from well-known API key prefixes."""
+    k = (api_key or "").strip()
+    if not k:
+        return None
+    if k.startswith("AIza"):
+        return "gemini"
+    if k.startswith("gsk_"):
+        return "groq"
+    if k.startswith("sk-or-"):
+        return "openrouter"
+    if k.startswith("sk-ant-"):
+        return "anthropic"
+    if k.startswith("sk-"):
+        return "openai"
+    return None
+
+
+def verify_llm_credentials(provider: str, api_key: str, model: Optional[str] = None) -> Tuple[bool, str, str]:
+    """Run a tiny 5-token ping against the provider to prove whether the key is active with quota."""
+    prov = (provider or "").strip().lower() or (detect_provider_from_key(api_key) or "openai")
+    eff_model = (model or "").strip() or DEFAULT_PROVIDER_MODELS.get(prov, "gpt-4o-mini")
+    key = (api_key or "").strip()
+    if not key:
+        return False, eff_model, "API key is empty"
+
+    try:
+        if prov in OPENAI_COMPATIBLE_BASE_URLS:
+            from openai import OpenAI
+            client = OpenAI(api_key=key, base_url=OPENAI_COMPATIBLE_BASE_URLS[prov], timeout=12)
+            client.chat.completions.create(
+                model=eff_model,
+                messages=[{"role": "user", "content": "Reply OK"}],
+                max_tokens=5,
+            )
+            return True, eff_model, f"Active & verified ({prov.upper()} • {eff_model})"
+        if prov == "gemini":
+            from google import genai
+            client = genai.Client(api_key=key)
+            client.models.generate_content(model=eff_model, contents="Reply OK")
+            return True, eff_model, f"Active & verified (GEMINI • {eff_model})"
+        if prov == "anthropic":
+            from anthropic import Anthropic
+            client = Anthropic(api_key=key, timeout=12)
+            client.messages.create(
+                model=eff_model,
+                max_tokens=5,
+                messages=[{"role": "user", "content": "Reply OK"}],
+            )
+            return True, eff_model, f"Active & verified (ANTHROPIC • {eff_model})"
+        return False, eff_model, f"Unsupported provider: {prov}"
+    except Exception as exc:
+        return False, eff_model, str(exc)[:260]
+
+
 def _resolve_llm_config(llm_override: Optional[Dict[str, Optional[str]]] = None) -> Tuple[str, str, str]:
     """Resolve effective (provider, api_key, model) from per-request BYOK override or server settings."""
     settings = get_settings()

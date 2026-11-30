@@ -23,6 +23,18 @@ export interface LlmConfig {
   provider: string; // "" (server default) | "gemini" | "groq" | "openrouter" | "openai" | "anthropic"
   apiKey: string;
   model: string;
+  verified?: boolean;
+}
+
+export function detectLlmProviderFromKey(key: string): string | null {
+  const k = key.trim();
+  if (!k) return null;
+  if (k.startsWith("AIza")) return "gemini";
+  if (k.startsWith("gsk_")) return "groq";
+  if (k.startsWith("sk-or-")) return "openrouter";
+  if (k.startsWith("sk-ant-")) return "anthropic";
+  if (k.startsWith("sk-")) return "openai";
+  return null;
 }
 
 export const LLM_PROVIDER_OPTIONS = [
@@ -30,9 +42,25 @@ export const LLM_PROVIDER_OPTIONS = [
   { id: "gemini", label: "Google Gemini (Free Tier)", tier: "free", defaultModel: "gemini-2.5-flash", signupUrl: "https://aistudio.google.com/apikey" },
   { id: "groq", label: "Groq — Llama 3.3 70B (Free Tier)", tier: "free", defaultModel: "llama-3.3-70b-versatile", signupUrl: "https://console.groq.com/keys" },
   { id: "openrouter", label: "OpenRouter (Free & Paid Models)", tier: "free", defaultModel: "meta-llama/llama-3.3-70b-instruct:free", signupUrl: "https://openrouter.ai/keys" },
-  { id: "openai", label: "OpenAI (Paid)", tier: "paid", defaultModel: "gpt-4o-mini", signupUrl: "https://platform.openai.com/api-keys" },
-  { id: "anthropic", label: "Anthropic Claude (Paid)", tier: "paid", defaultModel: "claude-3-5-haiku-latest", signupUrl: "https://console.anthropic.com/settings/keys" },
+  { id: "openai", label: "OpenAI (Paid Credits)", tier: "paid", defaultModel: "gpt-4o-mini", signupUrl: "https://platform.openai.com/api-keys" },
+  { id: "anthropic", label: "Anthropic Claude (Paid Credits)", tier: "paid", defaultModel: "claude-3-5-haiku-latest", signupUrl: "https://console.anthropic.com/settings/keys" },
 ];
+
+export async function verifyLlmKey(cfg: {
+  provider: string;
+  apiKey: string;
+  model: string;
+}): Promise<{ ok: boolean; provider: string; model: string; message: string }> {
+  return apiFetch("/api/llm/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      provider: cfg.provider || null,
+      api_key: cfg.apiKey,
+      model: cfg.model || null,
+    }),
+  });
+}
 
 export function getLlmConfig(): LlmConfig {
   if (typeof window !== "undefined") {
@@ -55,6 +83,7 @@ export function setLlmConfig(cfg: LlmConfig): void {
         provider: cfg.provider,
         apiKey: cfg.apiKey.trim(),
         model: cfg.model.trim(),
+        verified: Boolean(cfg.verified),
       }));
     }
   }

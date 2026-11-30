@@ -19,6 +19,7 @@ import DocumentInspector from "@/components/DocumentInspector";
 import {
   API_PROXY_BASE,
   CrossVerificationItem,
+  detectLlmProviderFromKey,
   DocumentSummary,
   getApiKey,
   getLlmConfig,
@@ -32,6 +33,7 @@ import {
   setApiKey,
   setLlmConfig,
   uploadFiles,
+  verifyLlmKey,
 } from "@/lib/api";
 
 type Tab = "documents" | "search" | "cross-verify";
@@ -47,7 +49,10 @@ export default function HomePage() {
   const [llmProvider, setLlmProvider] = useState("");
   const [llmModel, setLlmModel] = useState("");
   const [llmApiKey, setLlmApiKey] = useState("");
-  const [llmNotice, setLlmNotice] = useState<string | null>(null);
+  const [llmVerified, setLlmVerified] = useState(false);
+  const [verifyingKey, setVerifyingKey] = useState(false);
+  const [showKeyGuide, setShowKeyGuide] = useState(false);
+  const [llmNotice, setLlmNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Search state
   const [query, setQuery] = useState("");
@@ -68,7 +73,56 @@ export default function HomePage() {
     setLlmProvider(cfg.provider);
     setLlmModel(cfg.model);
     setLlmApiKey(cfg.apiKey);
+    setLlmVerified(Boolean(cfg.verified));
   }, []);
+
+  const activateAndVerifyKey = async (prov: string, keyVal: string, modVal: string) => {
+    const cleanKey = keyVal.trim();
+    const detected = detectLlmProviderFromKey(cleanKey);
+    const effProv = detected || prov;
+    const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === effProv);
+    const effModel = modVal.trim() || opt?.defaultModel || "";
+
+    if (detected && detected !== prov) {
+      setLlmProvider(detected);
+      setLlmModel(effModel);
+    }
+
+    setApiKey(apiKeyInput);
+    if (!cleanKey || !effProv) {
+      setLlmVerified(false);
+      setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
+      setLlmNotice({ ok: true, text: "Using Offline Heuristic mode (no LLM key active)." });
+      return;
+    }
+
+    setVerifyingKey(true);
+    setLlmNotice(null);
+    try {
+      const res = await verifyLlmKey({ provider: effProv, apiKey: cleanKey, model: effModel });
+      setLlmProvider(res.provider || effProv);
+      setLlmModel(res.model || effModel);
+      if (res.ok) {
+        setLlmVerified(true);
+        setLlmConfig({
+          provider: res.provider || effProv,
+          apiKey: cleanKey,
+          model: res.model || effModel,
+          verified: true,
+        });
+        setLlmNotice({ ok: true, text: res.message });
+      } else {
+        setLlmVerified(false);
+        setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
+        setLlmNotice({ ok: false, text: `Key rejected: ${res.message}` });
+      }
+    } catch (err) {
+      setLlmVerified(false);
+      setLlmNotice({ ok: false, text: err instanceof Error ? err.message : "Failed to verify key" });
+    } finally {
+      setVerifyingKey(false);
+    }
+  };
 
   const refreshDocs = useCallback(async () => {
     try {
@@ -188,22 +242,53 @@ export default function HomePage() {
             <button
               onClick={() => setShowKeyInput(!showKeyInput)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                llmApiKey && llmProvider
-                  ? "border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100"
+                llmVerified && llmProvider
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                   : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {llmApiKey && llmProvider ? `LLM: ${llmProvider.toUpperCase()}` : "LLM & API Key"}
+              {llmVerified && llmProvider ? `AI Active: ${llmProvider.toUpperCase()} ✓` : "LLM Key (Inactive)"}
             </button>
           </div>
         </div>
         {showKeyInput && (
           <div className="border-t bg-slate-50 px-6 py-3.5">
             <div className="mx-auto max-w-7xl space-y-3">
-              {/* BYOK Free & Paid LLM Provider Selector */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-700">LLM Extractor (Free / Paid):</span>
+                <span className="text-xs font-semibold text-slate-700">Paste Any LLM Key:</span>
+                <input
+                  type="password"
+                  value={llmApiKey}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setLlmApiKey(val);
+                    setLlmVerified(false);
+                    const detected = detectLlmProviderFromKey(val);
+                    if (detected) {
+                      setLlmProvider(detected);
+                      const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === detected);
+                      if (opt) setLlmModel(opt.defaultModel);
+                    }
+                  }}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData("text").trim();
+                    if (pasted.length > 15) {
+                      setLlmApiKey(pasted);
+                      const detected = detectLlmProviderFromKey(pasted);
+                      const nextProv = detected || llmProvider;
+                      const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === nextProv);
+                      const nextModel = (detected && opt ? opt.defaultModel : llmModel) || "";
+                      if (detected) {
+                        setLlmProvider(detected);
+                        setLlmModel(nextModel);
+                      }
+                      void activateAndVerifyKey(nextProv, pasted, nextModel);
+                    }
+                  }}
+                  placeholder="Paste Gemini (AIza...), Groq (gsk_...), OpenRouter (sk-or-...), or OpenAI key — auto-detects!"
+                  className="w-[26rem] rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                />
                 <select
                   value={llmProvider}
                   onChange={(e) => {
@@ -211,6 +296,7 @@ export default function HomePage() {
                     setLlmProvider(pid);
                     const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === pid);
                     setLlmModel(opt?.defaultModel || "");
+                    setLlmVerified(false);
                     setLlmNotice(null);
                   }}
                   className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
@@ -222,49 +308,25 @@ export default function HomePage() {
                   ))}
                 </select>
                 {llmProvider && (
-                  <>
-                    <input
-                      value={llmModel}
-                      onChange={(e) => setLlmModel(e.target.value)}
-                      placeholder="Model ID"
-                      className="w-56 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
-                    />
-                    <input
-                      type="password"
-                      value={llmApiKey}
-                      onChange={(e) => setLlmApiKey(e.target.value)}
-                      placeholder={`Paste ${llmProvider.toUpperCase()} API Key`}
-                      className="w-64 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
-                    />
-                    {(() => {
-                      const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === llmProvider);
-                      return opt?.signupUrl ? (
-                        <a
-                          href={opt.signupUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-teal-300 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
-                        >
-                          Get {opt.tier === "free" ? "Free" : ""} Key <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : null;
-                    })()}
-                  </>
+                  <input
+                    value={llmModel}
+                    onChange={(e) => setLlmModel(e.target.value)}
+                    placeholder="Model ID"
+                    className="w-52 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                  />
                 )}
                 <button
-                  onClick={() => {
-                    setLlmConfig({ provider: llmProvider, apiKey: llmApiKey, model: llmModel });
-                    setApiKey(apiKeyInput);
-                    setLlmNotice(
-                      llmProvider && llmApiKey.trim()
-                        ? `Active in session: ${llmProvider.toUpperCase()} (${llmModel || "default"})`
-                        : "Cleared session key; using server default."
-                    );
-                    refreshDocs();
-                  }}
-                  className="rounded-md bg-teal-600 px-3 py-1 text-xs font-medium text-white hover:bg-teal-700"
+                  disabled={verifyingKey}
+                  onClick={() => void activateAndVerifyKey(llmProvider, llmApiKey, llmModel)}
+                  className="rounded-md bg-teal-600 px-3 py-1 text-xs font-medium text-white hover:bg-teal-700 disabled:opacity-50"
                 >
-                  Save Session Key
+                  {verifyingKey ? "Verifying..." : "Verify & Activate"}
+                </button>
+                <button
+                  onClick={() => setShowKeyGuide(!showKeyGuide)}
+                  className="rounded-md border border-teal-300 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
+                >
+                  {showKeyGuide ? "Hide Create Key Guide" : "Create New Key (Free / Paid)"}
                 </button>
                 {(llmApiKey || llmProvider) && (
                   <button
@@ -272,8 +334,9 @@ export default function HomePage() {
                       setLlmProvider("");
                       setLlmModel("");
                       setLlmApiKey("");
-                      setLlmConfig({ provider: "", apiKey: "", model: "" });
-                      setLlmNotice("Cleared BYOK key.");
+                      setLlmVerified(false);
+                      setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
+                      setLlmNotice({ ok: true, text: "Key cleared. Using offline heuristic." });
                     }}
                     className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-100"
                   >
@@ -282,33 +345,81 @@ export default function HomePage() {
                 )}
               </div>
 
-              {/* Quick direct links + optional backend API key override */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span>Direct key links:</span>
-                  {LLM_PROVIDER_OPTIONS.filter((o) => o.signupUrl).map((o) => (
-                    <a
-                      key={o.id}
-                      href={o.signupUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-teal-700 underline hover:text-teal-900"
-                    >
-                      {o.id === "gemini" ? "Gemini (Free)" : o.id === "groq" ? "Groq (Free)" : o.id === "openrouter" ? "OpenRouter (Free/Paid)" : o.id === "openai" ? "OpenAI (Paid)" : "Anthropic (Paid)"}
-                    </a>
-                  ))}
-                  {llmNotice && <span className="font-medium text-teal-700">• {llmNotice}</span>}
+              {llmNotice && (
+                <div
+                  className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
+                    llmNotice.ok
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-red-200 bg-red-50 text-red-700"
+                  }`}
+                >
+                  {llmNotice.ok ? "✓ " : "✕ "}
+                  {llmNotice.text}
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <KeyRound className="h-3 w-3" />
-                  <input
-                    type="password"
-                    value={apiKeyInput}
-                    onChange={(e) => setApiKeyInput(e.target.value)}
-                    placeholder="Optional X-API-Key override"
-                    className="w-48 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px]"
-                  />
+              )}
+
+              {showKeyGuide && (
+                <div className="grid grid-cols-1 gap-3 rounded-lg border bg-white p-3 md:grid-cols-2">
+                  <div>
+                    <p className="mb-1.5 text-xs font-semibold text-emerald-700">
+                      Free Tiers (No Credit Card Required)
+                    </p>
+                    <div className="space-y-1.5">
+                      {LLM_PROVIDER_OPTIONS.filter((o) => o.tier === "free").map((o) => (
+                        <div key={o.id} className="flex items-center justify-between text-xs">
+                          <span className="text-slate-700">{o.label}</span>
+                          <a
+                            href={o.signupUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => {
+                              setLlmProvider(o.id);
+                              setLlmModel(o.defaultModel);
+                            }}
+                            className="inline-flex items-center gap-1 font-medium text-teal-700 underline hover:text-teal-900"
+                          >
+                            Create Free Key <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-xs font-semibold text-slate-700">
+                      Paid Tiers (Billing Credits Required)
+                    </p>
+                    <div className="space-y-1.5">
+                      {LLM_PROVIDER_OPTIONS.filter((o) => o.tier === "paid").map((o) => (
+                        <div key={o.id} className="flex items-center justify-between text-xs">
+                          <span className="text-slate-700">{o.label}</span>
+                          <a
+                            href={o.signupUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => {
+                              setLlmProvider(o.id);
+                              setLlmModel(o.defaultModel);
+                            }}
+                            className="inline-flex items-center gap-1 font-medium text-slate-700 underline hover:text-slate-900"
+                          >
+                            Create Paid Key <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
+              )}
+
+              <div className="flex items-center justify-end gap-1.5 text-[11px] text-slate-500">
+                <KeyRound className="h-3 w-3" />
+                <input
+                  type="password"
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  placeholder="Optional X-API-Key override"
+                  className="w-48 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px]"
+                />
               </div>
             </div>
           </div>

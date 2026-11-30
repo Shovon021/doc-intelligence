@@ -294,6 +294,23 @@ def test_semantic_search_returns_results(test_env):
     assert len(r.json()) >= 1
 
 
+def test_llm_verify_endpoint_and_prefix_detection(test_env, monkeypatch: pytest.MonkeyPatch):
+    """POST /api/llm/verify auto-detects key prefix and returns live verification status."""
+    from app.api import routes
+    client, headers, _ = test_env
+
+    monkeypatch.setattr(
+        routes,
+        "verify_llm_credentials",
+        lambda prov, key, mod: (True, mod or "llama-3.3-70b-versatile", f"Active & verified ({prov})"),
+    )
+    r = client.post("/api/llm/verify", headers=headers, json={"api_key": "gsk_demo_test_12345"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is True
+    assert body["provider"] == "groq"
+
+
 def test_rate_limit_on_upload(test_env, monkeypatch: pytest.MonkeyPatch):
     from app.api import routes
     client, headers, _ = test_env
