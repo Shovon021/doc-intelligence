@@ -42,6 +42,7 @@ type Tab = "documents" | "search" | "cross-verify";
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<Tab>("documents");
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
+  const [docCategory, setDocCategory] = useState<"all" | "pdf" | "images" | "excel" | "other">("all");
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
@@ -424,14 +425,18 @@ export default function HomePage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-1.5 text-[11px] text-slate-500">
+              <div
+                className="flex items-center justify-end gap-1.5 text-[11px] text-slate-500"
+                title="Only needed if the backend app access API_KEY differs from Next.js proxy env. Not required for normal use and separate from your LLM key."
+              >
                 <KeyRound className="h-3 w-3" />
+                <span>App Auth Key (Admin only):</span>
                 <input
                   type="password"
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
-                  placeholder="Optional X-API-Key override"
-                  className="w-48 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px]"
+                  placeholder="Optional X-API-Key override (auto-set)"
+                  className="w-56 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px]"
                 />
               </div>
             </div>
@@ -492,8 +497,40 @@ export default function HomePage() {
 
             {/* Document Queue Table */}
             <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
-              <div className="flex items-center justify-between border-b px-5 py-3.5">
-                <h2 className="text-sm font-semibold text-slate-800">Processed & Queued Documents ({docs.length})</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-sm font-semibold text-slate-800">Processed & Queued Documents ({docs.length})</h2>
+                  <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 text-xs">
+                    {[
+                      { id: "all", label: `All (${docs.length})` },
+                      { id: "pdf", label: `PDF (${docs.filter((d) => d.file_type.toLowerCase() === "pdf").length})` },
+                      {
+                        id: "images",
+                        label: `Images (${docs.filter((d) => ["jpg", "jpeg", "png", "tif", "tiff", "webp"].includes(d.file_type.toLowerCase())).length})`,
+                      },
+                      {
+                        id: "excel",
+                        label: `Excel / CSV (${docs.filter((d) => ["xlsx", "xls", "csv"].includes(d.file_type.toLowerCase())).length})`,
+                      },
+                      {
+                        id: "other",
+                        label: `Needs Review / Failed (${docs.filter((d) => ["needs_review", "failed"].includes(d.status)).length})`,
+                      },
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setDocCategory(cat.id as typeof docCategory)}
+                        className={`rounded-md px-2.5 py-1 font-medium transition ${
+                          docCategory === cat.id
+                            ? "bg-white text-teal-700 shadow-sm"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex gap-2">
                   <button
                     onClick={async () => {
@@ -525,14 +562,27 @@ export default function HomePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {docs.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="px-5 py-8 text-center text-xs text-slate-500">
-                          No documents uploaded yet. Upload invoices, scanned receipts, or Excel/CSV ledgers above.
-                        </td>
-                      </tr>
-                    ) : (
-                      docs.map((d) => {
+                    {(() => {
+                      const filteredDocs = docs.filter((d) => {
+                        const t = d.file_type.toLowerCase();
+                        if (docCategory === "pdf") return t === "pdf";
+                        if (docCategory === "images") return ["jpg", "jpeg", "png", "tif", "tiff", "webp"].includes(t);
+                        if (docCategory === "excel") return ["xlsx", "xls", "csv"].includes(t);
+                        if (docCategory === "other") return ["needs_review", "failed"].includes(d.status);
+                        return true;
+                      });
+                      if (filteredDocs.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={5} className="px-5 py-8 text-center text-xs text-slate-500">
+                              {docs.length === 0
+                                ? "No documents uploaded yet. Upload invoices, scanned receipts, or Excel/CSV ledgers above."
+                                : "No documents match this category filter."}
+                            </td>
+                          </tr>
+                        );
+                      }
+                      return filteredDocs.map((d) => {
                         const pct = d.page_count > 0 ? Math.round((d.processed_pages / d.page_count) * 100) : 0;
                         return (
                           <tr key={d.id} className="hover:bg-slate-50">
@@ -561,8 +611,8 @@ export default function HomePage() {
                             </td>
                           </tr>
                         );
-                      })
-                    )}
+                      });
+                    })()}
                   </tbody>
                 </table>
               </div>

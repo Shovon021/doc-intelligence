@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock, Eye, RefreshCw, Save, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Eye, Plus, RefreshCw, Save, Trash2, X } from "lucide-react";
 import {
   API_PROXY_BASE,
   DocumentDetail,
@@ -17,12 +17,21 @@ interface Props {
   onUpdated: () => void;
 }
 
+interface EditableLineItem {
+  description: string;
+  quantity: string;
+  unit_price: string;
+  total: string;
+  source_evidence: string | null;
+}
+
 export default function DocumentInspector({ documentId, onClose, onUpdated }: Props) {
   const [doc, setDoc] = useState<DocumentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeRecordIdx, setActiveRecordIdx] = useState(0);
   const [formState, setFormState] = useState<Record<string, string>>({});
+  const [lineItems, setLineItems] = useState<EditableLineItem[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [leftView, setLeftView] = useState<"both" | "preview" | "text">("both");
   const [zoomScale, setZoomScale] = useState<number | null>(null); // null = Fit to Box
@@ -53,6 +62,15 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
       total: rec.total ?? "",
       currency: rec.currency ?? "",
     });
+    setLineItems(
+      (rec.line_items_json || []).map((li) => ({
+        description: li.description != null ? String(li.description) : "",
+        quantity: li.quantity != null ? String(li.quantity) : "",
+        unit_price: li.unit_price != null ? String(li.unit_price) : "",
+        total: li.total != null ? String(li.total) : "",
+        source_evidence: li.source_evidence ?? null,
+      })),
+    );
   };
 
   useEffect(() => {
@@ -78,6 +96,13 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
         rounding: formState.rounding || null,
         total: formState.total || null,
         currency: formState.currency || null,
+        line_items: lineItems.map((li) => ({
+          description: li.description.trim() || null,
+          quantity: li.quantity.trim() || null,
+          unit_price: li.unit_price.trim() || null,
+          total: li.total.trim() || null,
+          source_evidence: li.source_evidence || null,
+        })),
         mark_verified: markVerified,
         actor: "reviewer_ui",
       };
@@ -213,6 +238,46 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                       title={doc.original_filename}
                       className={`w-full border-0 ${leftView === "preview" ? "h-[65vh]" : "h-80"}`}
                     />
+                  ) : ["xlsx", "xls", "csv"].includes(doc.file_type.toLowerCase()) && doc.spreadsheet_rows_json ? (
+                    <div>
+                      <div className="flex items-center justify-between border-b bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
+                        <span>Spreadsheet Table Preview ({doc.spreadsheet_rows_json.length} rows)</span>
+                        <a
+                          href={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium text-teal-700 underline"
+                        >
+                          Download .{doc.file_type}
+                        </a>
+                      </div>
+                      <div className={`overflow-auto ${leftView === "preview" ? "h-[62vh]" : "h-72"}`}>
+                        <table className="w-full text-left text-[11px]">
+                          <thead className="sticky top-0 bg-slate-100 text-slate-600">
+                            <tr>
+                              <th className="px-2 py-1.5">Sheet</th>
+                              <th className="px-2 py-1.5">Invoice #</th>
+                              <th className="px-2 py-1.5">Date</th>
+                              <th className="px-2 py-1.5">Supplier</th>
+                              <th className="px-2 py-1.5">Total</th>
+                              <th className="px-2 py-1.5">Curr</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y">
+                            {doc.spreadsheet_rows_json.map((row, idx) => (
+                              <tr key={idx} className="hover:bg-slate-50">
+                                <td className="px-2 py-1 text-slate-500">{String(row.sheet_name ?? "-")}</td>
+                                <td className="px-2 py-1 font-medium">{String(row.invoice_number ?? "-")}</td>
+                                <td className="px-2 py-1">{String(row.invoice_date ?? "-")}</td>
+                                <td className="px-2 py-1">{String(row.supplier_name ?? "-")}</td>
+                                <td className="px-2 py-1 font-medium">{String(row.total ?? "-")}</td>
+                                <td className="px-2 py-1">{String(row.currency ?? "-")}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   ) : (
                     <div className="flex items-center justify-between p-3 text-xs text-slate-600">
                       <span>Inline preview not supported for `.{doc.file_type}` files.</span>
@@ -331,36 +396,109 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                     ))}
                   </div>
 
-                  {/* Line Items */}
-                  {currentRecord.line_items_json.length > 0 && (
-                    <div className="mt-4">
-                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Line Items ({currentRecord.line_items_json.length})
+                  {/* Editable Line Items */}
+                  <div className="mt-4">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Line Items ({lineItems.length})
                       </h4>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLineItems((prev) => [
+                            ...prev,
+                            { description: "", quantity: "", unit_price: "", total: "", source_evidence: "manual_entry" },
+                          ])
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-teal-300 bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700 hover:bg-teal-100"
+                      >
+                        <Plus className="h-3 w-3" /> Add Item
+                      </button>
+                    </div>
+                    {lineItems.length > 0 ? (
                       <div className="overflow-x-auto rounded-lg border">
                         <table className="w-full text-left text-xs">
                           <thead className="bg-slate-50 text-slate-600">
                             <tr>
-                              <th className="px-2.5 py-2">Description</th>
-                              <th className="px-2.5 py-2">Qty</th>
-                              <th className="px-2.5 py-2">Unit Price</th>
-                              <th className="px-2.5 py-2">Total</th>
+                              <th className="px-2 py-2">Description</th>
+                              <th className="w-16 px-2 py-2">Qty</th>
+                              <th className="w-24 px-2 py-2">Unit Price</th>
+                              <th className="w-24 px-2 py-2">Total</th>
+                              <th className="w-8 px-1 py-2"></th>
                             </tr>
                           </thead>
                           <tbody className="divide-y">
-                            {currentRecord.line_items_json.map((li, idx) => (
+                            {lineItems.map((li, idx) => (
                               <tr key={idx}>
-                                <td className="px-2.5 py-1.5">{li.description || "-"}</td>
-                                <td className="px-2.5 py-1.5">{li.quantity || "-"}</td>
-                                <td className="px-2.5 py-1.5">{li.unit_price || "-"}</td>
-                                <td className="px-2.5 py-1.5 font-medium">{li.total || "-"}</td>
+                                <td className="px-1.5 py-1">
+                                  <input
+                                    value={li.description}
+                                    onChange={(e) =>
+                                      setLineItems((prev) =>
+                                        prev.map((row, rIdx) => (rIdx === idx ? { ...row, description: e.target.value } : row)),
+                                      )
+                                    }
+                                    placeholder="Item description"
+                                    className="w-full rounded border border-slate-200 px-1.5 py-1 text-xs focus:border-teal-500 focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-1.5 py-1">
+                                  <input
+                                    value={li.quantity}
+                                    onChange={(e) =>
+                                      setLineItems((prev) =>
+                                        prev.map((row, rIdx) => (rIdx === idx ? { ...row, quantity: e.target.value } : row)),
+                                      )
+                                    }
+                                    placeholder="1"
+                                    className="w-full rounded border border-slate-200 px-1.5 py-1 text-xs focus:border-teal-500 focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-1.5 py-1">
+                                  <input
+                                    value={li.unit_price}
+                                    onChange={(e) =>
+                                      setLineItems((prev) =>
+                                        prev.map((row, rIdx) => (rIdx === idx ? { ...row, unit_price: e.target.value } : row)),
+                                      )
+                                    }
+                                    placeholder="0.00"
+                                    className="w-full rounded border border-slate-200 px-1.5 py-1 text-xs focus:border-teal-500 focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-1.5 py-1">
+                                  <input
+                                    value={li.total}
+                                    onChange={(e) =>
+                                      setLineItems((prev) =>
+                                        prev.map((row, rIdx) => (rIdx === idx ? { ...row, total: e.target.value } : row)),
+                                      )
+                                    }
+                                    placeholder="0.00"
+                                    className="w-full rounded border border-slate-200 px-1.5 py-1 text-xs font-medium focus:border-teal-500 focus:outline-none"
+                                  />
+                                </td>
+                                <td className="px-1 py-1 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => setLineItems((prev) => prev.filter((_, rIdx) => rIdx !== idx))}
+                                    className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                    title="Remove item"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-slate-400">
+                        No line items extracted yet. Click &ldquo;Add Item&rdquo; to enter line items manually.
+                      </p>
+                    )}
+                  </div>
 
                   {message && (
                     <p className="mt-3 text-xs font-medium text-teal-700">{message}</p>
@@ -384,10 +522,22 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                   </div>
                 </>
               ) : (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-                  {doc.spreadsheet_rows_json
-                    ? `Parsed ${doc.spreadsheet_rows_json.length} structured ledger rows for PDF-to-Excel cross-verification.`
-                    : "No structured invoice segments extracted for this document."}
+                <div className="space-y-3">
+                  {doc.spreadsheet_rows_json ? (
+                    <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-4 text-xs text-slate-700">
+                      <p className="font-semibold text-teal-900">
+                        Excel / CSV Master Ledger ({doc.spreadsheet_rows_json.length} rows mapped)
+                      </p>
+                      <p className="mt-1 text-slate-600">
+                        This workbook is parsed with fuzzy header matching, indexed for keyword/semantic search, and used in{" "}
+                        <strong>Cross-Verification (PDF &amp; Excel)</strong> to automatically match and flag discrepancies against uploaded PDF/image invoices.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                      No structured invoice segments extracted for this document.
+                    </div>
+                  )}
                 </div>
               )}
 
