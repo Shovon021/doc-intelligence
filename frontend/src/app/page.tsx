@@ -23,6 +23,7 @@ import {
   DocumentSummary,
   getApiKey,
   getLlmConfig,
+  getSystemHealth,
   listCrossVerification,
   listDocuments,
   LLM_PROVIDER_OPTIONS,
@@ -50,6 +51,11 @@ export default function HomePage() {
   const [llmModel, setLlmModel] = useState("");
   const [llmApiKey, setLlmApiKey] = useState("");
   const [llmVerified, setLlmVerified] = useState(false);
+  const [serverLlm, setServerLlm] = useState<{ active: boolean; provider: string; model: string }>({
+    active: false,
+    provider: "mock-heuristic",
+    model: "mock-heuristic",
+  });
   const [verifyingKey, setVerifyingKey] = useState(false);
   const [showKeyGuide, setShowKeyGuide] = useState(false);
   const [llmNotice, setLlmNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -74,6 +80,9 @@ export default function HomePage() {
     setLlmModel(cfg.model);
     setLlmApiKey(cfg.apiKey);
     setLlmVerified(Boolean(cfg.verified));
+    getSystemHealth()
+      .then((h) => setServerLlm({ active: h.llm_active, provider: h.llm_provider, model: h.llm_model }))
+      .catch(() => {});
   }, []);
 
   const activateAndVerifyKey = async (prov: string, keyVal: string, modVal: string) => {
@@ -242,13 +251,17 @@ export default function HomePage() {
             <button
               onClick={() => setShowKeyInput(!showKeyInput)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                llmVerified && llmProvider
+                (llmVerified && llmProvider) || serverLlm.active
                   ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                   : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {llmVerified && llmProvider ? `AI Active: ${llmProvider.toUpperCase()} ✓` : "LLM Key (Inactive)"}
+              {llmVerified && llmProvider
+                ? `AI Active: ${llmProvider.toUpperCase()} ✓`
+                : serverLlm.active
+                  ? `AI Active: ${serverLlm.provider.toUpperCase()} (Default) ✓`
+                  : "LLM Key (Inactive)"}
             </button>
           </div>
         </div>

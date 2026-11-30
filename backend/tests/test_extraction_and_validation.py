@@ -194,7 +194,7 @@ def test_llm_byok_override_routes_free_providers(monkeypatch: pytest.MonkeyPatch
     )
     assert res["invoice_number"] == "GROQ-1"
     assert captured["base_url"] == "https://api.groq.com/openai/v1"
-    assert captured["model"] == "llama-3.3-70b-versatile"
+    assert captured["model"] == "openai/gpt-oss-120b"
     assert captured["api_key"] == "gsk_user_secret"
 
 

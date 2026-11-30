@@ -183,8 +183,9 @@ def _heuristic_extract(text: str) -> Dict[str, Any]:
 
 DEFAULT_PROVIDER_MODELS: Dict[str, str] = {
     "gemini": "gemini-2.5-flash",
-    "groq": "llama-3.3-70b-versatile",
+    "groq": "openai/gpt-oss-120b",
     "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
+    "xai": "grok-3-mini",
     "openai": "gpt-4o-mini",
     "anthropic": "claude-3-5-haiku-latest",
 }
@@ -193,6 +194,7 @@ OPENAI_COMPATIBLE_BASE_URLS: Dict[str, Optional[str]] = {
     "openai": None,
     "groq": "https://api.groq.com/openai/v1",
     "openrouter": "https://openrouter.ai/api/v1",
+    "xai": "https://api.x.ai/v1",
 }
 
 
@@ -205,6 +207,8 @@ def detect_provider_from_key(api_key: str) -> Optional[str]:
         return "gemini"
     if k.startswith("gsk_"):
         return "groq"
+    if k.startswith("xai-"):
+        return "xai"
     if k.startswith("sk-or-"):
         return "openrouter"
     if k.startswith("sk-ant-"):
@@ -214,8 +218,26 @@ def detect_provider_from_key(api_key: str) -> Optional[str]:
     return None
 
 
+def _pick_accessible_model(client, failed_model: str) -> Optional[str]:
+    """Query models.list() if default model returns 404 so an available chat model is chosen automatically."""
+    try:
+        models = [m.id for m in client.models.list().data if getattr(m, "id", None)]
+    except Exception:
+        return None
+    skip_tokens = ("whisper", "tts", "orpheus", "dall-e", "embedding", "moderation", "guard", "prompt-guard", "safeguard", "audio")
+    candidates = [m for m in models if m != failed_model and not any(s in m.lower() for s in skip_tokens)]
+    if not candidates:
+        return None
+    preferred_order = ("gpt-oss-120b", "qwen", "llama-3.3", "llama-3.1", "llama", "gpt-4o-mini", "gpt-4o", "grok-3", "grok")
+    for pref in preferred_order:
+        for c in candidates:
+            if pref in c.lower():
+                return c
+    return candidates[0]
+
+
 def verify_llm_credentials(provider: str, api_key: str, model: Optional[str] = None) -> Tuple[bool, str, str]:
-    """Run a tiny 5-token ping against the provider to prove whether the key is active with quota."""
+    """Run a tiny 5-token ping against the provider (auto-falling back via models.list on 404) to verify active quota."""
     prov = (provider or "").strip().lower() or (detect_provider_from_key(api_key) or "openai")
     eff_model = (model or "").strip() or DEFAULT_PROVIDER_MODELS.get(prov, "gpt-4o-mini")
     key = (api_key or "").strip()
@@ -226,12 +248,24 @@ def verify_llm_credentials(provider: str, api_key: str, model: Optional[str] = N
         if prov in OPENAI_COMPATIBLE_BASE_URLS:
             from openai import OpenAI
             client = OpenAI(api_key=key, base_url=OPENAI_COMPATIBLE_BASE_URLS[prov], timeout=12)
-            client.chat.completions.create(
-                model=eff_model,
-                messages=[{"role": "user", "content": "Reply OK"}],
-                max_tokens=5,
-            )
-            return True, eff_model, f"Active & verified ({prov.upper()} • {eff_model})"
+            try:
+                client.chat.completions.create(
+                    model=eff_model,
+                    messages=[{"role": "user", "content": "Reply OK"}],
+                    max_tokens=5,
+                )
+                return True, eff_model, f"Active & verified ({prov.upper()} • {eff_model})"
+            except Exception as inner_exc:
+                if "404" in str(inner_exc) or "does not exist" in str(inner_exc).lower():
+                    alt = _pick_accessible_model(client, eff_model)
+                    if alt:
+                        client.chat.completions.create(
+                            model=alt,
+                            messages=[{"role": "user", "content": "Reply OK"}],
+                            max_tokens=5,
+                        )
+                        return True, alt, f"Active & verified ({prov.upper()} • auto-selected {alt})"
+                raise inner_exc
         if prov == "gemini":
             from google import genai
             client = genai.Client(api_key=key)

@@ -1,101 +1,97 @@
 # Evaluation Report
 
-> [!WARNING]
-> **Offline Heuristic Baseline — Not the System's Accuracy:** No `LLM_API_KEY` was configured in `backend/.env` during this verification pass, so the numbers below reflect `mock-heuristic` (deterministic regex fallback) exercising the real ingestion, OCR, grounding verification, and `Decimal` validation pipeline. Live LLM results remain **pending** below until a real provider key is supplied.
-
-- **Command Run:** `cd backend && .\.venv\Scripts\python.exe evaluation/run_eval.py --benchmark-1000`
-- **Run Timestamp (UTC):** `2026-11-28T19:55:28.438393+00:00` (`2026-11-29` local)
-- **Mode Label:** `OFFLINE_HEURISTIC_BASELINE_NOT_SYSTEM_ACCURACY`
-- **Provider / Model:** `mock-heuristic` / `mock-heuristic` (`prompt_version=v1.0`)
+- **Live LLM Run Timestamp (UTC):** `2026-11-30T18:54:19.403241+00:00` (`2026-12-01` local)
+- **Mode Label:** `LIVE_LLM (groq:openai/gpt-oss-120b)` (`is_live_llm: true`, `prompt_version=v1.0`)
+- **Command Run:** `cd backend && .\.venv\Scripts\python.exe evaluation/run_eval.py` *(reading live Groq key from gitignored `backend/.env`)*
 - **Cold-Cache Mode:** `true` (`hits=0`, `misses=31`, `cache_hit_rate=0.0%`)
 
 ---
 
-## Live LLM Results: Pending
+## 1. Live LLM Results (`groq` / `openai/gpt-oss-120b`)
 
-Live LLM extraction evaluation has **not** been executed because `LLM_API_KEY` is not set in `backend/.env`. No synthetic or mock figures are substituted here. To populate live LLM numbers cleanly:
-```bash
-# Set LLM_PROVIDER, LLM_API_KEY, and LLM_MODEL in backend/.env, then run:
-cd backend
-python evaluation/run_eval.py --benchmark-1000
-```
-
----
-
-## 1. Dataset Composition (`35` Files Total)
-
+### Dataset Composition (`35` Files Total)
 | Subset | Count | Source / Labeling |
 | :--- | :--- | :--- |
-| **Synthetic Dataset** | `30` | Generated via `backend/evaluation/generate_dataset.py` (`reportlab` + `Faker` + PIL scan noise + `openpyxl`): `12` clean digital PDFs, `8` rotated/blurred PNG/JPG scans, `6` planted edge cases (`math_mismatch`, `missing_inv`, `ambiguous_date`, `duplicate`), `1` multi-column Excel ledger, `3` corrupted/0-byte files. |
-| **Real Public Samples** | `5` | Downloaded from [`invoice-x/invoice2data`](https://github.com/invoice-x/invoice2data/tree/master/tests/compare) (MIT license) with hand-verified ground truth in `backend/evaluation/real_samples/real_manifest.json`: `AmazonWebServices.pdf`, `AzureInterior.pdf`, `FlipkartInvoice.pdf`, `QualityHosting.pdf` (2-page German invoice), and `FlipkartInvoice.png` (scanned image). |
+| **Synthetic Dataset** | `30` | `backend/evaluation/generate_dataset.py` (`12` clean digital PDFs, `8` rotated/blurred PNG/JPG scans, `6` planted validation edge cases, `1` Excel ledger, `3` corrupted/0-byte files). |
+| **Real Public Samples** | `5` | Downloaded from [`invoice-x/invoice2data`](https://github.com/invoice-x/invoice2data/tree/master/tests/compare) (MIT license) with hand-verified `backend/evaluation/real_samples/real_manifest.json`: `AmazonWebServices.pdf`, `AzureInterior.pdf`, `FlipkartInvoice.pdf`, `QualityHosting.pdf` (2-page German), and `FlipkartInvoice.png` (scanned image). |
 
----
-
-## 2. Reliability, Field Extraction Accuracy, Line-Item F1 & Validation P/R (`mock-heuristic` Baseline)
-
+### Live Accuracy, Line-Item F1 & Validation P/R
 | Metric | Combined (`35` files) | Synthetic (`30` files) | Real Public (`5` files) |
 | :--- | :---: | :---: | :---: |
 | Valid Document Processing Success Rate | **100.0%** | **100.0%** | **100.0%** (`5/5`) |
 | Corrupted File Graceful Rejection Rate | **100.0%** (`3/3`) | **100.0%** (`3/3`) | `N/A` |
 | Unexpected Failure Rate | **0.0%** | **0.0%** | **0.0%** |
-| **Macro Field Accuracy (Offline Heuristic)** | **71.81%** | **83.15%** | **10.00%** |
-| `invoice_number` | `80.00%` | `96.00%` | `0.00%` |
-| `invoice_date` | `80.65%` | `92.31%` | `20.00%` |
-| `supplier_name` | `64.52%` | `76.92%` | `0.00%` |
-| `customer_name` | `74.19%` | `88.46%` | `0.00%` |
-| `subtotal` | `66.67%` | `76.92%` | `0.00%` |
-| `tax` | `63.33%` | `73.08%` | `0.00%` |
-| `total` | `61.29%` | `73.08%` | `0.00%` |
-| `currency` | `83.87%` | `88.46%` | `60.00%` |
-| **Line-Item Precision / Recall / F1** | `72.41% / 60.87% / 66.14%` | `95.45% / 80.77% / 87.50%` | `0.00% / 0.00% / 0.00%` |
-| **Validation Precision / Recall / F1** | `42.11% / 100.0% / 59.26%` | `42.86% / 100.0% / 60.00%` | `40.00% / 100.0% / 57.14%` |
+| **Macro Field Accuracy (Live Groq LLM)** | **86.50%** | **90.86%** | **63.75%** |
+| `invoice_number` | `93.33%` | `100.00%` | `60.00%` |
+| `invoice_date` | `90.32%` | `100.00%` | `40.00%` |
+| `supplier_name` | `80.65%` | `88.46%` | `40.00%` |
+| `customer_name` | `90.32%` | `88.46%` | `100.00%` |
+| `subtotal` | `80.00%` | `84.62%` | `50.00%` |
+| `tax` | `80.00%` | `76.92%` | `100.00%` |
+| `total` | `87.10%` | `88.46%` | `80.00%` |
+| `currency` | `90.32%` | `100.00%` | `40.00%` |
+| **Line-Item Precision / Recall / F1** | **`88.52% / 78.26% / 83.08%`** | `88.46% / 88.46% / 88.46%` | `88.89% / 47.06% / 61.54%` |
+| **Validation Precision / Recall / F1** | **`53.33% / 100.0% / 69.57%`** | `50.00% / 100.0% / 66.67%` | `66.67% / 100.0% / 80.00%` |
 
-- **Validation Confusion (Combined):** `TP = 8`, `FP = 11`, `FN = 0` (`100.0%` recall on planted errors and Flipkart tax-inclusive mismatch; `11` false positives occur because grounding/missing-field rules conservatively flag `needs_review` whenever `mock-heuristic` fails to extract a field from noisy/un-templated layouts).
+- **Validation Confusion (Combined Live LLM):** `TP = 8`, `FP = 7`, `FN = 0` (`100.0%` recall on all planted errors + Flipkart tax-inclusive mismatch; `7` false positives are noisy scans and German `QualityHosting.pdf` conservatively flagged `needs_review`).
 
 ---
 
-## 3. Weakest Fields & Complete Failure-Case Log
+## 2. Offline Heuristic Baseline Comparison (`mock-heuristic` — Not System Accuracy)
 
-### Weakest Fields (Combined `mock-heuristic` Baseline)
-1. **`total` (`61.29%`)** — Missed on small-font noisy scans and un-templated third-party invoices where total appears on a separate line or after German/non-standard labels (`Total EUR\n34,73`, `Grand Total\n319.00`).
-2. **`tax` (`63.33%`)** — Missed on noisy scans (`scanned_noisy_*`) and AWS/Flipkart multi-column tables (`Tax *\n$0.00`, `40.39`).
-3. **`supplier_name` (`64.52%`)** — Segmenter prefixes `[Page 1]\n` at line 0 of `seg.text`, so when `Supplier:` header regex misses on noisy scans or un-templated real PDFs, the heuristic line-0 fallback grabs `[Page 1]`.
+Executed earlier on `2026-11-28T19:55:28Z` with `LLM_PROVIDER=mock` (`cold_cache=true`) as an offline regression baseline:
 
-### Every Recorded Failure / Partial-Extraction Case (`13` files)
-1. `scanned_noisy_13.jpg` (synthetic scan): missed `supplier_name`, `customer_name`, `subtotal`, `total` -> flagged `needs_review` (FP).
-2. `scanned_noisy_14.png` (synthetic scan): missed `supplier_name`, `tax`, `total` -> flagged `needs_review` (FP).
-3. `scanned_noisy_15.jpg` (synthetic scan): missed `invoice_number`, `invoice_date`, `subtotal`, `tax`, `total`, `currency` -> flagged `needs_review` (FP).
-4. `scanned_noisy_16.png` (synthetic scan): missed `subtotal`, `tax`, `total` -> flagged `needs_review` (FP).
-5. `scanned_noisy_17.jpg` (synthetic scan): missed `supplier_name`, `customer_name`, `subtotal`, `tax`, `total`, `currency` -> flagged `needs_review` (FP).
-6. `scanned_noisy_18.png` (synthetic scan): missed `invoice_date`, `supplier_name`, `subtotal`, `tax` -> flagged `needs_review` (FP).
-7. `scanned_noisy_19.jpg` (synthetic scan): missed `supplier_name`, `customer_name`, `subtotal`, `tax`, `total`, `currency` -> flagged `needs_review` (FP).
-8. `scanned_noisy_20.png` (synthetic scan): missed `supplier_name`, `tax`, `total` -> flagged `needs_review` (FP).
-9. `AmazonWebServices.pdf` (real public): missed 7 fields (`invoice_number`, `invoice_date`, `supplier_name`, `customer_name`, `subtotal`, `tax`, `total`); value labels wrap across newlines in PDF text stream -> flagged `needs_review` (FP).
-10. `AzureInterior.pdf` (real public): missed 7 fields (`INV/2023/03/0008` has no `Invoice No:` label; matched intermediate section subtotal `112.00` instead of final `262.90`) -> flagged `needs_review` (FP).
-11. `FlipkartInvoice.pdf` (real public): missed 8 fields due to split multi-column table ordering & omitted `₹` glyph in PDF text layer -> flagged `needs_review` (expected `true`, TP).
-12. `QualityHosting.pdf` (real public, 2-page German invoice): missed 5 fields (`Rechnungsnr.`, `7. Mai 2014`, German comma decimal `34,73`, etc.) -> flagged `needs_review` (FP).
-13. `FlipkartInvoice.png` (real public scan): extracted `2015-10-20` date via OCR, missed 7 other fields under heuristic regex -> flagged `needs_review` (expected `true`, TP).
+| Metric | Offline Heuristic Baseline | Live Groq (`openai/gpt-oss-120b`) | Delta |
+| :--- | :---: | :---: | :---: |
+| Combined Macro Field Accuracy | `71.81%` | **`86.50%`** | **`+14.69 pts`** |
+| Synthetic Macro Accuracy | `83.15%` | **`90.86%`** | **`+7.71 pts`** |
+| Real Public Invoices Macro Accuracy | `10.00%` | **`63.75%`** | **`+53.75 pts`** |
+| Combined Line-Item F1 | `66.14%` | **`83.08%`** | **`+16.94 pts`** |
+| Combined Validation Precision / Recall | `42.11% / 100.0%` | **`53.33% / 100.0%`** | **`+11.22 pts P`** |
 
-> [!NOTE]
-> All `13` partial-extraction cases stem from the offline `mock-heuristic` regex fallback (`LLM_API_KEY` unset) and PIL bitmap scan rendering, **not** from unhandled pipeline crashes (`0%` crash rate) or unvalidated leakage (`verify_grounding` cleanly nulled invalid numbers and routed every incomplete case to `needs_review`).
+---
+
+## 3. Weakest Fields & Complete Failure / Partial Cases (Live LLM Run)
+
+### Weakest Fields (`openai/gpt-oss-120b` Combined)
+1. **`subtotal` (`80.00%`)** and **`tax` (`80.00%`)** — Small-bitmap noisy scans (`scanned_noisy_14..19`) and Flipkart tax-inclusive row totals occasionally omit subtotal/tax under RapidOCR blur.
+2. **`supplier_name` (`80.65%`)** — Minor punctuation/spacing OCR typos (`Flowers Martinand Kelly Supplies` vs `Flowers, Martin and Kelly Supplies`) or footer label ambiguity (`AzureInterior.pdf` picked `Global Wholesaler`).
+
+### All Partial-Extraction / Review Cases (`13` files)
+- `scanned_noisy_13.jpg`: missed `customer_name` (`None`)
+- `scanned_noisy_14.png`: missed `tax` (`None`) → `needs_review` (FP)
+- `scanned_noisy_15.jpg`: missed `subtotal`, `tax`, `total` → `needs_review` (FP)
+- `scanned_noisy_16.png`: missed `subtotal`, `tax`
+- `scanned_noisy_17.jpg`: missed `customer_name`, `subtotal`, `tax`, `total` → `needs_review` (FP)
+- `scanned_noisy_18.png`: OCR typo in `supplier_name` → `needs_review` (FP)
+- `scanned_noisy_19.jpg`: OCR typo in `supplier_name`, missed `customer_name`, `subtotal`, `tax`, `total` → `needs_review` (FP)
+- `scanned_noisy_20.png`: OCR typo in `supplier_name`, missed `tax` → `needs_review` (FP)
+- `AmazonWebServices.pdf`: extracted `"August 3 , 2014"` (space before comma) and `"US DOLLARS"` vs normalized `"2014-08-03"` / `"USD"`
+- `AzureInterior.pdf`: extracted `supplier_name="Global Wholesaler"` instead of `"Azure Interior"`
+- `FlipkartInvoice.pdf`: missed `invoice_date` (`29670869006` VAT/TIN confusion), minor `Pvt. Ltd` dot, `subtotal=None`, `currency="RS"` → `needs_review` (TP)
+- `QualityHosting.pdf` (2-page German): `invoice_number='47774'` (Kundennr vs Rechnungsnr), `"7. Mai 2014"`, European comma decimal `34,73` parsed as `3473.00` → `needs_review` (FP)
+- `FlipkartInvoice.png`: `invoice_number="#BLR_WFLD20151000982590"` (leading `#`), `Pvt.Ltd`, `subtotal=None`, `currency=None` → `needs_review` (TP)
+
+*(All `12` clean digital PDFs and all `6` planted validation edge cases scored `0` missed fields with `100%` accuracy and `100%` error detection; all `3` corrupted/0-byte inputs failed gracefully.)*
 
 ---
 
 ## 4. Measured Latency & Scale Benchmarks (`psutil` RSS)
 
-### Per-Document & Extractor Latency (`run_eval.py`)
-- **Average Digital PDF End-to-End Time:** **`0.0943 sec/doc`**
-- **Average Scanned Image End-to-End Time (`RapidOCR`):** **`3.4175 sec/doc`**
-- **Extractor Time per Invoice (`mock-heuristic`, cold cache):** **`1.765 ms/invoice`** *(Note: offline regex fallback only; does not include external LLM network RTT).*
+### Live LLM End-to-End Latency (`2026-11-30T18:54:19Z`)
+- **Average Digital PDF End-to-End Time (Live Groq):** **`11.2141 sec/doc`**
+- **Average Scanned Image End-to-End Time (OpenCV + RapidOCR + Live Groq):** **`13.6588 sec/doc`**
+- **Isolated Live LLM Extractor Call (`openai/gpt-oss-120b`, cold cache):** **`9,336.70 ms/invoice`** (`9.34s`, includes Groq free-tier rate-limit pacing)
 
-### 1,000-Page Multi-Invoice PDF — **Parse + Segmentation Only**
+### 1,000-Page Multi-Invoice PDF — **Parse + Segmentation Only** (`2026-11-28T19:55:28Z`)
+- **Command:** `python evaluation/run_eval.py --benchmark-1000`
 - **Scope:** Digital PDF page streaming + boundary segmentation (`benchmark_1000p.pdf`, 500 two-page invoices; **no OCR, no LLM**).
 - **Detected Invoice Segments:** **`500 / 500`** (`100%` boundary recall)
 - **Measured Time & Throughput:** **`0.197 seconds`** (**`5,076.14 pages/sec`**)
 - **Measured `psutil` Process RSS Memory:** Baseline **`248.43 MB`** → Peak **`248.68 MB`** (**`+0.25 MB`** RSS delta)
 
-### 50-Page Scanned PDF OCR Throughput (Measured)
+### 50-Page Scanned PDF OCR Throughput (`2026-11-28T19:55:28Z`)
 - **Scope:** 50-page raster-only scanned PDF rendered at `200 DPI` through OpenCV preprocessing + `rapidocr_onnxruntime` (**no LLM**).
 - **Measured Time & Throughput:** **`245.024 seconds`** (**`0.204 pages/sec`**, **`4.90 sec/page`**)
 - **Measured `psutil` Process RSS Memory:** Baseline **`248.79 MB`** → Peak **`286.36 MB`**
-- **Extrapolated 1,000-Page Scanned OCR Time *(Extrapolation — single-worker CPU)*:** `1000 / 0.204 ≈` **`81.7 minutes`** *(can be reduced linearly via Celery worker horizontal concurrency)*.
+- **Extrapolated 1,000-Page Scanned OCR Time *(Extrapolation — single-worker CPU)*:** `1000 / 0.204 ≈` **`81.7 minutes`** *(scales linearly with Celery worker concurrency)*.

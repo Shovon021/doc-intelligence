@@ -31,6 +31,7 @@ export function detectLlmProviderFromKey(key: string): string | null {
   if (!k) return null;
   if (k.startsWith("AIza")) return "gemini";
   if (k.startsWith("gsk_")) return "groq";
+  if (k.startsWith("xai-")) return "xai";
   if (k.startsWith("sk-or-")) return "openrouter";
   if (k.startsWith("sk-ant-")) return "anthropic";
   if (k.startsWith("sk-")) return "openai";
@@ -38,13 +39,23 @@ export function detectLlmProviderFromKey(key: string): string | null {
 }
 
 export const LLM_PROVIDER_OPTIONS = [
-  { id: "", label: "Server Default (.env / Fallback)", tier: "auto", defaultModel: "", signupUrl: "" },
+  { id: "", label: "Server Default (.env / Auto)", tier: "auto", defaultModel: "", signupUrl: "" },
+  { id: "groq", label: "Groq — GPT-OSS 120B (Free Tier, Recommended)", tier: "free", defaultModel: "openai/gpt-oss-120b", signupUrl: "https://console.groq.com/keys" },
   { id: "gemini", label: "Google Gemini (Free Tier)", tier: "free", defaultModel: "gemini-2.5-flash", signupUrl: "https://aistudio.google.com/apikey" },
-  { id: "groq", label: "Groq — Llama 3.3 70B (Free Tier)", tier: "free", defaultModel: "llama-3.3-70b-versatile", signupUrl: "https://console.groq.com/keys" },
   { id: "openrouter", label: "OpenRouter (Free & Paid Models)", tier: "free", defaultModel: "meta-llama/llama-3.3-70b-instruct:free", signupUrl: "https://openrouter.ai/keys" },
+  { id: "xai", label: "xAI Grok (Paid Credits)", tier: "paid", defaultModel: "grok-3-mini", signupUrl: "https://console.x.ai" },
   { id: "openai", label: "OpenAI (Paid Credits)", tier: "paid", defaultModel: "gpt-4o-mini", signupUrl: "https://platform.openai.com/api-keys" },
   { id: "anthropic", label: "Anthropic Claude (Paid Credits)", tier: "paid", defaultModel: "claude-3-5-haiku-latest", signupUrl: "https://console.anthropic.com/settings/keys" },
 ];
+
+export async function getSystemHealth(): Promise<{
+  status: string;
+  llm_active: boolean;
+  llm_provider: string;
+  llm_model: string;
+}> {
+  return apiFetch("/health");
+}
 
 export async function verifyLlmKey(cfg: {
   provider: string;

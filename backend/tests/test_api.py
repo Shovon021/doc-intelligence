@@ -302,7 +302,7 @@ def test_llm_verify_endpoint_and_prefix_detection(test_env, monkeypatch: pytest.
     monkeypatch.setattr(
         routes,
         "verify_llm_credentials",
-        lambda prov, key, mod: (True, mod or "llama-3.3-70b-versatile", f"Active & verified ({prov})"),
+        lambda prov, key, mod: (True, mod or "openai/gpt-oss-120b", f"Active & verified ({prov})"),
     )
     r = client.post("/api/llm/verify", headers=headers, json={"api_key": "gsk_demo_test_12345"})
     assert r.status_code == 200

@@ -107,11 +107,15 @@ def health_check(db: Session = Depends(get_db)):
             redis_ok = False
 
     healthy = db_ok and (redis_ok is not False)
+    llm_active = bool(settings.LLM_PROVIDER.lower() != "mock" and (settings.LLM_API_KEY or "").strip())
     return {
         "status": "ok" if healthy else "degraded",
         "database": "ok" if db_ok else "error",
         "redis": "disabled" if redis_ok is None else ("ok" if redis_ok else "error"),
         "environment": settings.APP_ENV,
+        "llm_active": llm_active,
+        "llm_provider": settings.LLM_PROVIDER.lower() if llm_active else "mock-heuristic",
+        "llm_model": settings.LLM_MODEL if llm_active else "mock-heuristic",
     }
 
 
