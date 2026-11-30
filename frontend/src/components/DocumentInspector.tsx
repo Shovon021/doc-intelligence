@@ -188,14 +188,6 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                           >
                             Fit
                           </button>
-                          <a
-                            href={`${API_PROXY_BASE}/api/documents/${encodeURIComponent(doc.id)}/file`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ml-1 font-medium text-teal-700 underline"
-                          >
-                            Open Full Size ↗
-                          </a>
                         </div>
                       </div>
                       <div
