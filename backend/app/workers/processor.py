@@ -102,7 +102,7 @@ def process_document_pipeline(
                 details_json={"file_type": doc.file_type, "filename": doc.original_filename},
             )
         )
-        db.flush()
+        db.commit()
 
         file_path = Path(doc.storage_path)
         if not file_path.exists():
@@ -230,10 +230,10 @@ def process_document_pipeline(
             any_needs_review = False
             any_page_failed = any(p.status == "failed" for p in parsed_pages)
 
-            # Clear stale embeddings for this doc before regenerating
+            # Clear stale embeddings for this doc before regenerating, and release DB lock before LLM/embedding I/O
             for old_emb in list(doc.embeddings):
                 db.delete(old_emb)
-            db.flush()
+            db.commit()
 
             for seg in segments:
                 payload, grounding_flags, raw_llm_json, cache_hit = extract_invoice_with_cache(
@@ -304,15 +304,18 @@ def process_document_pipeline(
 
             # For spreadsheets, store one summary embedding per sheet for semantic search
             if ftype in {"xlsx", "xls", "csv"}:
-                for p in db.execute(select(DocumentPage).where(DocumentPage.document_id == doc.id)).scalars().all():
+                pages_for_emb = db.execute(select(DocumentPage).where(DocumentPage.document_id == doc.id)).scalars().all()
+                db.commit()
+                for p in pages_for_emb:
                     if p.raw_text.strip():
                         snippet = f"Spreadsheet {doc.original_filename} | {p.raw_text[:2500]}"
+                        vec = embed_text(snippet, is_query=False)
                         db.add(
                             DocumentEmbedding(
                                 document_id=doc.id,
                                 record_id=None,
                                 chunk_text=snippet,
-                                embedding=embed_text(snippet, is_query=False),
+                                embedding=vec,
                             )
                         )
 
