@@ -57,6 +57,9 @@ export default function HomePage() {
   const [verifyingKey, setVerifyingKey] = useState(false);
   const [showKeyGuide, setShowKeyGuide] = useState(false);
   const [llmNotice, setLlmNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [keyPromptReason, setKeyPromptReason] = useState<"offline" | "failed" | null>(null);
+  const [dismissedOfflinePrompt, setDismissedOfflinePrompt] = useState(false);
+  const [promptedFailedIds, setPromptedFailedIds] = useState<string[]>([]);
 
   // Search state
   const [query, setQuery] = useState("");
@@ -99,7 +102,12 @@ export default function HomePage() {
     if (!cleanKey || !effProv) {
       setLlmVerified(false);
       setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
-      setLlmNotice({ ok: true, text: "Using Offline Heuristic mode (no LLM key active)." });
+      setLlmNotice({
+        ok: true,
+        text: serverLlm.active
+          ? `Using Server Default (${serverLlm.provider.toUpperCase()} • ${serverLlm.model}).`
+          : "Using Offline Heuristic mode (no LLM key active).",
+      });
       return;
     }
 
@@ -111,6 +119,7 @@ export default function HomePage() {
       setLlmModel(res.model || effModel);
       if (res.ok) {
         setLlmVerified(true);
+        setKeyPromptReason(null);
         setLlmConfig({
           provider: res.provider || effProv,
           apiKey: cleanKey,
@@ -130,6 +139,41 @@ export default function HomePage() {
       setVerifyingKey(false);
     }
   };
+
+  const handleResetToDefaultOrClear = () => {
+    setLlmProvider("");
+    setLlmModel("");
+    setLlmApiKey("");
+    setLlmVerified(false);
+    setKeyPromptReason(null);
+    setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
+    setLlmNotice({
+      ok: true,
+      text: serverLlm.active
+        ? `Custom key removed. Switched back to Server Default (${serverLlm.provider.toUpperCase()} • ${serverLlm.model}).`
+        : "Custom key removed. Running in Offline Heuristic mode.",
+    });
+  };
+
+  useEffect(() => {
+    if (!serverLlm.loaded) return;
+    const hasCustom = Boolean(llmVerified && llmProvider);
+    if (!serverLlm.active && !hasCustom && !dismissedOfflinePrompt && !showKeyInput) {
+      setKeyPromptReason("offline");
+      return;
+    }
+    const failedLlmDoc = docs.find(
+      (d) =>
+        d.status === "failed" &&
+        d.error_message &&
+        !promptedFailedIds.includes(d.id) &&
+        /(401|429|503|api key|invalid_api_key|quota|unauthorized|unauthenticated|overloaded)/i.test(d.error_message),
+    );
+    if (failedLlmDoc) {
+      setPromptedFailedIds((prev) => [...prev, failedLlmDoc.id]);
+      setKeyPromptReason("failed");
+    }
+  }, [serverLlm, llmVerified, llmProvider, dismissedOfflinePrompt, showKeyInput, docs, promptedFailedIds]);
 
   const refreshDocs = useCallback(async () => {
     try {
@@ -260,9 +304,9 @@ export default function HomePage() {
                 }`}
               />
               {llmVerified && llmProvider
-                ? `LLM API: ${llmProvider.toUpperCase()} ✓`
+                ? `LLM API: ${llmProvider.toUpperCase()} (Custom) ✓`
                 : serverLlm.active
-                  ? `LLM API: ${serverLlm.provider.toUpperCase()} ✓`
+                  ? `LLM API: ${serverLlm.provider.toUpperCase()} (Default) ✓`
                   : "LLM API: Offline Mode"}
             </button>
           </div>
@@ -270,8 +314,44 @@ export default function HomePage() {
         {showKeyInput && (
           <div className="border-t border-neutral-200 bg-neutral-50 px-6 py-3.5 text-neutral-900">
             <div className="mx-auto max-w-7xl space-y-3">
+              {/* Clear Live Status Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      (llmVerified && llmProvider) || serverLlm.active ? "bg-emerald-500" : "bg-amber-500"
+                    }`}
+                  />
+                  {llmVerified && llmProvider ? (
+                    <span>
+                      <strong>Active Now:</strong> Custom Key (<code>{llmProvider.toUpperCase()}</code> • <code>{llmModel}</code>)
+                      {serverLlm.active ? ` — temporarily overriding ${serverLlm.provider.toUpperCase()} Default (default stays saved)` : ""}
+                    </span>
+                  ) : serverLlm.active ? (
+                    <span>
+                      <strong>Active Now:</strong> Server Default (<code>{serverLlm.provider.toUpperCase()}</code> • <code>{serverLlm.model}</code>) — ready automatically. Paste another key below anytime to override.
+                    </span>
+                  ) : (
+                    <span>
+                      <strong>Active Now:</strong> Offline Mode (No AI key connected — basic regex fallback only).
+                    </span>
+                  )}
+                </div>
+                {(llmVerified || llmApiKey || llmProvider) && (
+                  <button
+                    type="button"
+                    onClick={handleResetToDefaultOrClear}
+                    className="rounded border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                  >
+                    {serverLlm.active ? `Remove Custom & Use ${serverLlm.provider.toUpperCase()} Default` : "Remove Active Key"}
+                  </button>
+                )}
+              </div>
+
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-700">Paste Any LLM Key:</span>
+                <span className="text-xs font-semibold text-neutral-800">
+                  {llmVerified ? "Replace Key:" : "Override with New Key:"}
+                </span>
                 <input
                   type="password"
                   value={llmApiKey}
@@ -346,17 +426,10 @@ export default function HomePage() {
                 </button>
                 {(llmApiKey || llmProvider) && (
                   <button
-                    onClick={() => {
-                      setLlmProvider("");
-                      setLlmModel("");
-                      setLlmApiKey("");
-                      setLlmVerified(false);
-                      setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
-                      setLlmNotice({ ok: true, text: "Key cleared. Using offline heuristic." });
-                    }}
-                    className="rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs text-neutral-600 hover:bg-neutral-100"
+                    onClick={handleResetToDefaultOrClear}
+                    className="rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs text-neutral-700 hover:bg-neutral-100"
                   >
-                    Clear
+                    {serverLlm.active ? "Back to Default" : "Clear Key"}
                   </button>
                 )}
               </div>
@@ -796,6 +869,57 @@ export default function HomePage() {
           onClose={() => setSelectedDocId(null)}
           onUpdated={refreshDocs}
         />
+      )}
+
+      {/* Smart API Key Suggestion Modal (only when offline or after key error) */}
+      {keyPromptReason && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-2xl">
+            <h3 className="text-sm font-semibold text-neutral-950">
+              {keyPromptReason === "failed"
+                ? "Active LLM API Key Needs Attention"
+                : "Connect a Free or Paid AI Key (Optional)"}
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+              {keyPromptReason === "failed"
+                ? "A document failed because the active LLM key returned an authentication, model, or quota error. You can paste a new Free (Groq / Gemini / OpenRouter) or Paid key, or switch back to the Server Default."
+                : "No default LLM API key is active on the server, so extraction is running in Offline Mode. Add a free Groq or Gemini key for full AI accuracy, or continue offline."}
+            </p>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              {keyPromptReason === "failed" && llmVerified && serverLlm.active && (
+                <button
+                  type="button"
+                  onClick={handleResetToDefaultOrClear}
+                  className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100"
+                >
+                  Use {serverLlm.provider.toUpperCase()} Default
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (keyPromptReason === "offline") setDismissedOfflinePrompt(true);
+                  setKeyPromptReason(null);
+                }}
+                className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+              >
+                {keyPromptReason === "offline" ? "Continue Offline" : "Dismiss"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (keyPromptReason === "offline") setDismissedOfflinePrompt(true);
+                  setKeyPromptReason(null);
+                  setShowKeyInput(true);
+                  setShowKeyGuide(true);
+                }}
+                className="rounded-md bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800"
+              >
+                Add / Change LLM Key
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
