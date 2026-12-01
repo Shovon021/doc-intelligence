@@ -49,10 +49,11 @@ export default function HomePage() {
   const [llmModel, setLlmModel] = useState("");
   const [llmApiKey, setLlmApiKey] = useState("");
   const [llmVerified, setLlmVerified] = useState(false);
-  const [serverLlm, setServerLlm] = useState<{ active: boolean; provider: string; model: string }>({
+  const [serverLlm, setServerLlm] = useState<{ active: boolean; provider: string; model: string; loaded?: boolean }>({
     active: false,
     provider: "mock-heuristic",
     model: "mock-heuristic",
+    loaded: false,
   });
   const [verifyingKey, setVerifyingKey] = useState(false);
   const [showKeyGuide, setShowKeyGuide] = useState(false);
@@ -79,8 +80,8 @@ export default function HomePage() {
     setLlmApiKey(cfg.apiKey);
     setLlmVerified(Boolean(cfg.verified));
     getSystemHealth()
-      .then((h) => setServerLlm({ active: h.llm_active, provider: h.llm_provider, model: h.llm_model }))
-      .catch(() => {});
+      .then((h) => setServerLlm({ active: h.llm_active, provider: h.llm_provider, model: h.llm_model, loaded: true }))
+      .catch(() => setServerLlm((prev) => ({ ...prev, loaded: true })));
   }, []);
 
   const activateAndVerifyKey = async (prov: string, keyVal: string, modVal: string) => {
@@ -247,7 +248,9 @@ export default function HomePage() {
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
                 (llmVerified && llmProvider) || serverLlm.active
                   ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                  : serverLlm.loaded
+                    ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -255,7 +258,7 @@ export default function HomePage() {
                 ? `LLM API: ${llmProvider.toUpperCase()} ✓`
                 : serverLlm.active
                   ? `LLM API: ${serverLlm.provider.toUpperCase()} ✓`
-                  : "LLM API (Inactive)"}
+                  : "LLM API: Offline Mode"}
             </button>
           </div>
         </div>
@@ -421,6 +424,24 @@ export default function HomePage() {
           </div>
         )}
       </header>
+
+      {/* Offline LLM fallback notice (shown only when no LLM key is active) */}
+      {serverLlm.loaded && !serverLlm.active && !(llmVerified && llmProvider) && (
+        <div className="mx-auto max-w-7xl px-6 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+            <span>
+              <strong>Offline Mode Active:</strong> No LLM API key is connected — documents use basic offline pattern extraction. OCR, Excel &amp; math checks still run normally.
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowKeyInput(true)}
+              className="rounded border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              Add Free / Paid LLM Key
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Navigation Tabs */}
       <div className="mx-auto max-w-7xl px-6 pt-5">
