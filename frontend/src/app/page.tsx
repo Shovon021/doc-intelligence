@@ -88,10 +88,11 @@ export default function HomePage() {
     const detected = detectLlmProviderFromKey(cleanKey);
     const effProv = detected || prov;
     const opt = LLM_PROVIDER_OPTIONS.find((o) => o.id === effProv);
-    const effModel = modVal.trim() || opt?.defaultModel || "";
+    const switchedProvider = Boolean(detected && detected !== prov);
+    const effModel = (switchedProvider ? opt?.defaultModel : modVal.trim() || opt?.defaultModel) || "";
 
-    if (detected && detected !== prov) {
-      setLlmProvider(detected);
+    if (switchedProvider) {
+      setLlmProvider(effProv);
       setLlmModel(effModel);
     }
 
@@ -287,7 +288,8 @@ export default function HomePage() {
                   }}
                   onPaste={(e) => {
                     const pasted = e.clipboardData.getData("text").trim();
-                    if (pasted.length > 15) {
+                    if (pasted.length > 10) {
+                      e.preventDefault();
                       setLlmApiKey(pasted);
                       const detected = detectLlmProviderFromKey(pasted);
                       const nextProv = detected || llmProvider;

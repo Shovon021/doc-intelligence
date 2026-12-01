@@ -236,9 +236,30 @@ def _pick_accessible_model(client, failed_model: str) -> Optional[str]:
     return candidates[0]
 
 
+def _pick_gemini_model(client, failed_model: str) -> List[str]:
+    """List available Gemini generateContent models to fall back on 404/503."""
+    preferred = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite"]
+    found: List[str] = []
+    try:
+        for m in client.models.list():
+            name = (getattr(m, "name", "") or "").replace("models/", "")
+            actions = getattr(m, "supported_actions", None) or []
+            if name and name != failed_model and ("generateContent" in actions or not actions) and "gemini" in name.lower():
+                if not any(s in name.lower() for s in ("embedding", "aqa", "imagen", "veo", "tts", "audio", "robotics")):
+                    found.append(name)
+    except Exception:
+        pass
+    ordered = [p for p in preferred if p != failed_model and (not found or p in found)]
+    for f in found:
+        if f not in ordered:
+            ordered.append(f)
+    return ordered or [p for p in preferred if p != failed_model]
+
+
 def verify_llm_credentials(provider: str, api_key: str, model: Optional[str] = None) -> Tuple[bool, str, str]:
-    """Run a tiny 5-token ping against the provider (auto-falling back via models.list on 404) to verify active quota."""
-    prov = (provider or "").strip().lower() or (detect_provider_from_key(api_key) or "openai")
+    """Run a tiny 5-token ping against the provider (auto-falling back on 404/503) to verify active quota."""
+    detected = detect_provider_from_key(api_key)
+    prov = (detected or provider or "").strip().lower() or "openai"
     eff_model = (model or "").strip() or DEFAULT_PROVIDER_MODELS.get(prov, "gpt-4o-mini")
     key = (api_key or "").strip()
     if not key:
@@ -256,7 +277,8 @@ def verify_llm_credentials(provider: str, api_key: str, model: Optional[str] = N
                 )
                 return True, eff_model, f"Active & verified ({prov.upper()} • {eff_model})"
             except Exception as inner_exc:
-                if "404" in str(inner_exc) or "does not exist" in str(inner_exc).lower():
+                msg_low = str(inner_exc).lower()
+                if any(tok in msg_low for tok in ("404", "does not exist", "503", "unavailable", "overloaded")):
                     alt = _pick_accessible_model(client, eff_model)
                     if alt:
                         client.chat.completions.create(
@@ -269,8 +291,19 @@ def verify_llm_credentials(provider: str, api_key: str, model: Optional[str] = N
         if prov == "gemini":
             from google import genai
             client = genai.Client(api_key=key)
-            client.models.generate_content(model=eff_model, contents="Reply OK")
-            return True, eff_model, f"Active & verified (GEMINI • {eff_model})"
+            try:
+                client.models.generate_content(model=eff_model, contents="Reply OK")
+                return True, eff_model, f"Active & verified (GEMINI • {eff_model})"
+            except Exception as gem_exc:
+                gem_low = str(gem_exc).lower()
+                if any(tok in gem_low for tok in ("404", "not_found", "503", "unavailable", "high demand")):
+                    for alt in _pick_gemini_model(client, eff_model)[:4]:
+                        try:
+                            client.models.generate_content(model=alt, contents="Reply OK")
+                            return True, alt, f"Active & verified (GEMINI • auto-selected {alt})"
+                        except Exception:
+                            continue
+                raise gem_exc
         if prov == "anthropic":
             from anthropic import Anthropic
             client = Anthropic(api_key=key, timeout=12)

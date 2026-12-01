@@ -68,8 +68,9 @@ def _extract_llm_override(request: Request) -> Optional[Dict[str, str]]:
     if not api_key:
         return None
     detected = detect_provider_from_key(api_key)
-    provider = (request.headers.get("x-llm-provider") or detected or "gemini").strip().lower()
-    model = (request.headers.get("x-llm-model") or "").strip()
+    req_prov = (request.headers.get("x-llm-provider") or "").strip().lower()
+    provider = detected or req_prov or "gemini"
+    model = "" if (detected and req_prov and detected != req_prov) else (request.headers.get("x-llm-model") or "").strip()
     return {"provider": provider, "api_key": api_key, "model": model}
 
 
@@ -82,8 +83,11 @@ class LlmVerifyRequest(BaseModel):
 @router.post("/api/llm/verify", dependencies=[Depends(verify_api_key)], tags=["system"])
 def verify_llm_key_endpoint(payload: LlmVerifyRequest):
     """Test a user-supplied LLM key live without storing it."""
-    provider = (payload.provider or "").strip().lower() or (detect_provider_from_key(payload.api_key) or "")
-    ok, resolved_model, msg = verify_llm_credentials(provider, payload.api_key, payload.model)
+    detected = detect_provider_from_key(payload.api_key)
+    req_prov = (payload.provider or "").strip().lower()
+    provider = detected or req_prov
+    model = None if (detected and req_prov and detected != req_prov) else payload.model
+    ok, resolved_model, msg = verify_llm_credentials(provider, payload.api_key, model)
     return {"ok": ok, "provider": provider, "model": resolved_model, "message": msg}
 
 

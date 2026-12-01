@@ -310,6 +310,17 @@ def test_llm_verify_endpoint_and_prefix_detection(test_env, monkeypatch: pytest.
     assert body["ok"] is True
     assert body["provider"] == "groq"
 
+    # Pasting a gsk_ key while dropdown still had gemini + gemini-3.8-flash must switch provider & clear stale model
+    r2 = client.post(
+        "/api/llm/verify",
+        headers=headers,
+        json={"provider": "gemini", "model": "gemini-3.8-flash", "api_key": "gsk_demo_test_12345"},
+    )
+    assert r2.status_code == 200
+    b2 = r2.json()
+    assert b2["provider"] == "groq"
+    assert b2["model"] == "openai/gpt-oss-120b"
+
 
 def test_rate_limit_on_upload(test_env, monkeypatch: pytest.MonkeyPatch):
     from app.api import routes
