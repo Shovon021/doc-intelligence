@@ -3,19 +3,12 @@
 export const API_PROXY_BASE = "/api/backend";
 
 export function getApiKey(): string {
-  if (typeof window !== "undefined") {
-    return window.localStorage.getItem("doc_intel_api_key") || "";
-  }
   return "";
 }
 
-export function setApiKey(key: string): void {
+export function clearStaleBrowserApiKey(): void {
   if (typeof window !== "undefined") {
-    if (key.trim()) {
-      window.localStorage.setItem("doc_intel_api_key", key.trim());
-    } else {
-      window.localStorage.removeItem("doc_intel_api_key");
-    }
+    window.localStorage.removeItem("doc_intel_api_key");
   }
 }
 
@@ -212,10 +205,6 @@ export interface SearchResult {
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers || {});
-  const overrideKey = getApiKey();
-  if (overrideKey) {
-    headers.set("X-API-Key", overrideKey);
-  }
   const llm = getLlmConfig();
   if (llm.apiKey && llm.provider) {
     headers.set("X-LLM-Provider", llm.provider);

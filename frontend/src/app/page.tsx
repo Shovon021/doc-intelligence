@@ -17,10 +17,10 @@ import {
 import DocumentInspector from "@/components/DocumentInspector";
 import {
   API_PROXY_BASE,
+  clearStaleBrowserApiKey,
   CrossVerificationItem,
   detectLlmProviderFromKey,
   DocumentSummary,
-  getApiKey,
   getLlmConfig,
   getSystemHealth,
   listCrossVerification,
@@ -72,6 +72,7 @@ export default function HomePage() {
   const [crossLoading, setCrossLoading] = useState(false);
 
   useEffect(() => {
+    clearStaleBrowserApiKey();
     const cfg = getLlmConfig();
     setLlmProvider(cfg.provider);
     setLlmModel(cfg.model);
@@ -195,10 +196,7 @@ export default function HomePage() {
   }, [activeTab]);
 
   const handleCsvExport = async () => {
-    const headers: Record<string, string> = {};
-    const key = getApiKey();
-    if (key) headers["X-API-Key"] = key;
-    const res = await fetch(`${API_PROXY_BASE}/api/documents/export/csv`, { headers });
+    const res = await fetch(`${API_PROXY_BASE}/api/documents/export/csv`);
     if (!res.ok) return;
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
