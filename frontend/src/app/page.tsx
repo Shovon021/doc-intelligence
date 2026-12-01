@@ -11,7 +11,6 @@ import {
   GitCompare,
   RefreshCw,
   Search,
-  Sparkles,
   UploadCloud,
 } from "lucide-react";
 import DocumentInspector from "@/components/DocumentInspector";
@@ -210,28 +209,31 @@ export default function HomePage() {
 
   const statusBadge = (status: string) => {
     const map: Record<string, string> = {
-      completed: "bg-emerald-100 text-emerald-800",
-      needs_review: "bg-amber-100 text-amber-800",
-      failed: "bg-red-100 text-red-800",
-      processing: "bg-sky-100 text-sky-800",
-      queued: "bg-slate-100 text-slate-700",
+      completed: "border border-emerald-200 bg-emerald-50/70 text-emerald-800",
+      needs_review: "border border-amber-200 bg-amber-50/70 text-amber-800",
+      failed: "border border-red-200 bg-red-50/70 text-red-700",
+      processing: "border border-neutral-300 bg-neutral-100 text-neutral-800",
+      queued: "border border-neutral-200 bg-neutral-50 text-neutral-600",
     };
-    return map[status] || "bg-slate-100 text-slate-700";
+    return map[status] || "border border-neutral-200 bg-neutral-50 text-neutral-600";
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-neutral-50 text-neutral-950">
       {/* Header */}
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-white font-bold">
-              DI
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900">CareGuide Document Intelligence</h1>
-              <p className="text-xs text-slate-500">
-                Multi-Format Ingestion • Grounded AI Extraction • Validation & Cross-Verification
+      <header className="border-b border-neutral-800 bg-neutral-950 text-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
+          <div className="flex items-center gap-4">
+            <img
+              src="/careguide-logo.png"
+              alt="Care Guide"
+              className="h-9 w-auto select-none object-contain"
+            />
+            <div className="hidden h-6 w-px bg-neutral-800 sm:block" />
+            <div className="hidden sm:block">
+              <h1 className="text-sm font-semibold tracking-tight text-white">Document Intelligence</h1>
+              <p className="text-[11px] text-neutral-400">
+                Multi-Format Ingestion • Grounded Extraction • Cross-Verification
               </p>
             </div>
           </div>
@@ -239,21 +241,23 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleCsvExport}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-100 transition hover:border-neutral-500 hover:bg-neutral-800"
             >
               <Download className="h-3.5 w-3.5" /> Safe CSV Export
             </button>
             <button
               onClick={() => setShowKeyInput(!showKeyInput)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                (llmVerified && llmProvider) || serverLlm.active
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                  : serverLlm.loaded
-                    ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-100 transition hover:border-neutral-500 hover:bg-neutral-800"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  (llmVerified && llmProvider) || serverLlm.active
+                    ? "bg-emerald-400"
+                    : serverLlm.loaded
+                      ? "bg-amber-400"
+                      : "bg-neutral-500"
+                }`}
+              />
               {llmVerified && llmProvider
                 ? `LLM API: ${llmProvider.toUpperCase()} ✓`
                 : serverLlm.active
@@ -263,7 +267,7 @@ export default function HomePage() {
           </div>
         </div>
         {showKeyInput && (
-          <div className="border-t bg-slate-50 px-6 py-3.5">
+          <div className="border-t border-neutral-200 bg-neutral-50 px-6 py-3.5 text-neutral-900">
             <div className="mx-auto max-w-7xl space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-slate-700">Paste Any LLM Key:</span>
@@ -328,13 +332,13 @@ export default function HomePage() {
                 <button
                   disabled={verifyingKey}
                   onClick={() => void activateAndVerifyKey(llmProvider, llmApiKey, llmModel)}
-                  className="rounded-md bg-teal-600 px-3 py-1 text-xs font-medium text-white hover:bg-teal-700 disabled:opacity-50"
+                  className="rounded-md bg-neutral-950 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
                 >
                   {verifyingKey ? "Verifying..." : "Verify & Activate"}
                 </button>
                 <button
                   onClick={() => setShowKeyGuide(!showKeyGuide)}
-                  className="rounded-md border border-teal-300 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
+                  className="rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-100"
                 >
                   {showKeyGuide ? "Hide Create Key Guide" : "Create New Key (Free / Paid)"}
                 </button>
@@ -348,7 +352,7 @@ export default function HomePage() {
                       setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
                       setLlmNotice({ ok: true, text: "Key cleared. Using offline heuristic." });
                     }}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-100"
+                    className="rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs text-neutral-600 hover:bg-neutral-100"
                   >
                     Clear
                   </button>
@@ -359,7 +363,7 @@ export default function HomePage() {
                 <div
                   className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
                     llmNotice.ok
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      ? "border-neutral-300 bg-white text-neutral-900"
                       : "border-red-200 bg-red-50 text-red-700"
                   }`}
                 >
@@ -369,15 +373,15 @@ export default function HomePage() {
               )}
 
               {showKeyGuide && (
-                <div className="grid grid-cols-1 gap-3 rounded-lg border bg-white p-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 rounded-lg border border-neutral-200 bg-white p-3 md:grid-cols-2">
                   <div>
-                    <p className="mb-1.5 text-xs font-semibold text-emerald-700">
+                    <p className="mb-1.5 text-xs font-semibold text-neutral-900">
                       Free Tiers (No Credit Card Required)
                     </p>
                     <div className="space-y-1.5">
                       {LLM_PROVIDER_OPTIONS.filter((o) => o.tier === "free").map((o) => (
                         <div key={o.id} className="flex items-center justify-between text-xs">
-                          <span className="text-slate-700">{o.label}</span>
+                          <span className="text-neutral-700">{o.label}</span>
                           <a
                             href={o.signupUrl}
                             target="_blank"
@@ -386,7 +390,7 @@ export default function HomePage() {
                               setLlmProvider(o.id);
                               setLlmModel(o.defaultModel);
                             }}
-                            className="inline-flex items-center gap-1 font-medium text-teal-700 underline hover:text-teal-900"
+                            className="inline-flex items-center gap-1 font-medium text-neutral-900 underline hover:text-black"
                           >
                             Create Free Key <ExternalLink className="h-3 w-3" />
                           </a>
@@ -395,13 +399,13 @@ export default function HomePage() {
                     </div>
                   </div>
                   <div>
-                    <p className="mb-1.5 text-xs font-semibold text-slate-700">
+                    <p className="mb-1.5 text-xs font-semibold text-neutral-700">
                       Paid Tiers (Billing Credits Required)
                     </p>
                     <div className="space-y-1.5">
                       {LLM_PROVIDER_OPTIONS.filter((o) => o.tier === "paid").map((o) => (
                         <div key={o.id} className="flex items-center justify-between text-xs">
-                          <span className="text-slate-700">{o.label}</span>
+                          <span className="text-neutral-700">{o.label}</span>
                           <a
                             href={o.signupUrl}
                             target="_blank"
@@ -410,7 +414,7 @@ export default function HomePage() {
                               setLlmProvider(o.id);
                               setLlmModel(o.defaultModel);
                             }}
-                            className="inline-flex items-center gap-1 font-medium text-slate-700 underline hover:text-slate-900"
+                            className="inline-flex items-center gap-1 font-medium text-neutral-800 underline hover:text-black"
                           >
                             Create Paid Key <ExternalLink className="h-3 w-3" />
                           </a>
@@ -444,8 +448,8 @@ export default function HomePage() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="mx-auto max-w-7xl px-6 pt-5">
-        <div className="flex gap-2 border-b">
+      <div className="border-b border-neutral-200 bg-white">
+        <div className="mx-auto flex max-w-7xl gap-2 px-6 pt-2">
           {[
             { id: "documents", label: "Upload & Queue Monitor", icon: UploadCloud },
             { id: "search", label: "Search Documents", icon: Search },
@@ -456,8 +460,8 @@ export default function HomePage() {
               onClick={() => setActiveTab(id as Tab)}
               className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
                 activeTab === id
-                  ? "border-teal-600 text-teal-700"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
+                  ? "border-neutral-950 text-neutral-950"
+                  : "border-transparent text-neutral-500 hover:text-neutral-900"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -472,12 +476,12 @@ export default function HomePage() {
         {activeTab === "documents" && (
           <div className="space-y-6">
             {/* Upload Dropzone */}
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-teal-300 bg-white p-8 text-center transition hover:border-teal-500 hover:bg-teal-50/30">
-              <UploadCloud className="mb-2 h-9 w-9 text-teal-600" />
-              <span className="text-sm font-semibold text-slate-800">
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center transition hover:border-neutral-900 hover:bg-neutral-50">
+              <UploadCloud className="mb-2 h-8 w-8 text-neutral-700" />
+              <span className="text-sm font-semibold text-neutral-900">
                 {uploading ? "Uploading & streaming to queue..." : "Drop or click to upload PDF, JPG, PNG, TIFF, WEBP, XLSX, XLS, CSV"}
               </span>
-              <span className="mt-1 text-xs text-slate-500">
+              <span className="mt-1 text-xs text-neutral-500">
                 Supports multi-page PDFs (1,000+ pages chunked), multi-sheet workbooks, and Bangla/English OCR
               </span>
               <input
@@ -489,17 +493,17 @@ export default function HomePage() {
               />
             </label>
             {uploadNotice && (
-              <div className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-teal-800">
+              <div className="rounded-md border border-neutral-300 bg-white px-4 py-2.5 text-xs font-medium text-neutral-800">
                 {uploadNotice}
               </div>
             )}
 
             {/* Document Queue Table */}
-            <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-sm font-semibold text-slate-800">Processed & Queued Documents ({docs.length})</h2>
-                  <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 text-xs">
+                  <h2 className="text-sm font-semibold text-neutral-900">Processed & Queued Documents ({docs.length})</h2>
+                  <div className="flex flex-wrap gap-1 rounded-md bg-neutral-100 p-1 text-xs">
                     {[
                       { id: "all", label: `All (${docs.length})` },
                       { id: "pdf", label: `PDF (${docs.filter((d) => d.file_type.toLowerCase() === "pdf").length})` },
@@ -519,10 +523,10 @@ export default function HomePage() {
                       <button
                         key={cat.id}
                         onClick={() => setDocCategory(cat.id as typeof docCategory)}
-                        className={`rounded-md px-2.5 py-1 font-medium transition ${
+                        className={`rounded px-2.5 py-1 font-medium transition ${
                           docCategory === cat.id
-                            ? "bg-white text-teal-700 shadow-sm"
-                            : "text-slate-600 hover:text-slate-900"
+                            ? "bg-white text-neutral-950 shadow-sm ring-1 ring-neutral-200"
+                            : "text-neutral-600 hover:text-neutral-950"
                         }`}
                       >
                         {cat.label}
@@ -536,13 +540,13 @@ export default function HomePage() {
                       await reprocessAllFailed();
                       refreshDocs();
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Reprocess Failed
                   </button>
                   <button
                     onClick={refreshDocs}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
                   >
                     Refresh
                   </button>
@@ -551,7 +555,7 @@ export default function HomePage() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="bg-neutral-50 text-[11px] uppercase tracking-wide text-neutral-500">
                     <tr>
                       <th className="px-5 py-3">File</th>
                       <th className="px-5 py-3">Type</th>
@@ -560,7 +564,7 @@ export default function HomePage() {
                       <th className="px-5 py-3">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-neutral-200">
                     {(() => {
                       const filteredDocs = docs.filter((d) => {
                         const t = d.file_type.toLowerCase();
@@ -573,7 +577,7 @@ export default function HomePage() {
                       if (filteredDocs.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={5} className="px-5 py-8 text-center text-xs text-slate-500">
+                            <td colSpan={5} className="px-5 py-8 text-center text-xs text-neutral-500">
                               {docs.length === 0
                                 ? "No documents uploaded yet. Upload invoices, scanned receipts, or Excel/CSV ledgers above."
                                 : "No documents match this category filter."}
@@ -584,15 +588,15 @@ export default function HomePage() {
                       return filteredDocs.map((d) => {
                         const pct = d.page_count > 0 ? Math.round((d.processed_pages / d.page_count) * 100) : 0;
                         return (
-                          <tr key={d.id} className="hover:bg-slate-50">
+                          <tr key={d.id} className="hover:bg-neutral-50">
                             <td className="px-5 py-3">
-                              <div className="font-medium text-slate-900">{d.original_filename}</div>
+                              <div className="font-medium text-neutral-900">{d.original_filename}</div>
                               {d.error_message && (
                                 <div className="text-xs text-red-600">{d.error_message}</div>
                               )}
                             </td>
-                            <td className="px-5 py-3 text-xs uppercase text-slate-600">{d.file_type}</td>
-                            <td className="px-5 py-3 text-xs text-slate-600">
+                            <td className="px-5 py-3 font-mono text-xs uppercase text-neutral-600">{d.file_type}</td>
+                            <td className="px-5 py-3 font-mono text-xs text-neutral-600">
                               {d.page_count > 0 ? `${d.processed_pages}/${d.page_count} (${pct}%)` : "-"}
                             </td>
                             <td className="px-5 py-3">
@@ -603,7 +607,7 @@ export default function HomePage() {
                             <td className="px-5 py-3">
                               <button
                                 onClick={() => setSelectedDocId(d.id)}
-                                className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-100"
+                                className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white"
                               >
                                 <FileSearch className="h-3.5 w-3.5" /> Inspect
                               </button>
@@ -621,18 +625,18 @@ export default function HomePage() {
 
         {activeTab === "search" && (
           <div className="space-y-5">
-            <form onSubmit={handleSearch} className="rounded-xl border bg-white p-5 shadow-sm">
+            <form onSubmit={handleSearch} className="rounded-lg border border-neutral-200 bg-white p-5">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search invoice #, supplier, line items, or semantic concept..."
-                  className="md:col-span-2 rounded-lg border px-3 py-2 text-sm"
+                  className="md:col-span-2 rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
                 />
                 <select
                   value={searchMode}
                   onChange={(e) => setSearchMode(e.target.value as "keyword" | "semantic")}
-                  className="rounded-lg border px-3 py-2 text-sm"
+                  className="rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
                 >
                   <option value="keyword">Keyword Search</option>
                   <option value="semantic">Semantic Vector Search</option>
@@ -641,18 +645,18 @@ export default function HomePage() {
                   value={supplierFilter}
                   onChange={(e) => setSupplierFilter(e.target.value)}
                   placeholder="Supplier filter"
-                  className="rounded-lg border px-3 py-2 text-sm"
+                  className="rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
                 />
                 <input
                   value={currencyFilter}
                   onChange={(e) => setCurrencyFilter(e.target.value)}
                   placeholder="Currency (BDT, USD)"
-                  className="rounded-lg border px-3 py-2 text-sm"
+                  className="rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
                 />
                 <select
                   value={needsReviewFilter}
                   onChange={(e) => setNeedsReviewFilter(e.target.value)}
-                  className="rounded-lg border px-3 py-2 text-sm"
+                  className="rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
                 >
                   <option value="">All review states</option>
                   <option value="true">Needs Review</option>
@@ -663,7 +667,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={searching}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-neutral-950 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
                 >
                   <Search className="h-3.5 w-3.5" /> {searching ? "Searching..." : "Search"}
                 </button>
@@ -675,22 +679,22 @@ export default function HomePage() {
                 <div
                   key={`${r.document_id}-${r.record_id || i}`}
                   onClick={() => setSelectedDocId(r.document_id)}
-                  className="cursor-pointer rounded-xl border bg-white p-4 shadow-sm transition hover:border-teal-400"
+                  className="cursor-pointer rounded-lg border border-neutral-200 bg-white p-4 transition hover:border-neutral-900"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="font-semibold text-slate-900">
+                    <div className="font-semibold text-neutral-900">
                       {r.original_filename} {r.invoice_number ? `• #${r.invoice_number}` : ""}
                     </div>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">Score: {r.score}</span>
+                      <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-neutral-700">Score: {r.score}</span>
                       <span className={`rounded-full px-2 py-0.5 font-medium ${statusBadge(r.status)}`}>{r.status}</span>
                     </div>
                   </div>
-                  <div className="mt-1 text-xs text-slate-600">
+                  <div className="mt-1 text-xs text-neutral-600">
                     Supplier: {r.supplier_name || "-"} • Date: {r.invoice_date || "-"} • Total:{" "}
                     {r.total ? `${r.total} ${r.currency || ""}` : "-"}
                   </div>
-                  <p className="mt-2 line-clamp-2 text-xs text-slate-500">{r.snippet}</p>
+                  <p className="mt-2 line-clamp-2 text-xs text-neutral-500">{r.snippet}</p>
                 </div>
               ))}
             </div>
@@ -699,19 +703,19 @@ export default function HomePage() {
 
         {activeTab === "cross-verify" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-4">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-neutral-900">
                   PDF ↔ PDF & PDF ↔ Excel/CSV Reconciliation
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-neutral-500">
                   Matches normalized invoice numbers and fuzzy supplier names across uploaded documents and spreadsheets.
                 </p>
               </div>
               <button
                 onClick={() => loadCrossVerification(true)}
                 disabled={crossLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                className="inline-flex items-center gap-1.5 rounded-md bg-neutral-950 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
                 {crossLoading ? "Verifying..." : "Run Cross-Verification"}
@@ -720,7 +724,7 @@ export default function HomePage() {
 
             <div className="space-y-2.5">
               {crossItems.length === 0 ? (
-                <div className="rounded-xl border bg-white p-8 text-center text-xs text-slate-500">
+                <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500">
                   No cross-verification comparisons yet. Upload multiple PDFs or an Excel/CSV ledger + PDFs and click Run Cross-Verification.
                 </div>
               ) : (
@@ -728,7 +732,7 @@ export default function HomePage() {
                   const srcDoc = docs.find((d) => d.id === item.source_document_id);
                   const tgtDoc = item.target_document_id ? docs.find((d) => d.id === item.target_document_id) : undefined;
                   return (
-                    <div key={item.id} className="rounded-xl border bg-white p-4 shadow-sm">
+                    <div key={item.id} className="rounded-lg border border-neutral-200 bg-white p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                           {item.status === "matched" ? (
@@ -736,42 +740,42 @@ export default function HomePage() {
                           ) : (
                             <AlertCircle className="h-4 w-4 text-amber-600" />
                           )}
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600">
+                          <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs font-semibold uppercase text-neutral-700">
                             {item.match_type.replace("_", " ↔ ")}
                           </span>
                           <button
                             type="button"
                             onClick={() => setSelectedDocId(item.source_document_id)}
-                            className="text-teal-700 underline-offset-2 hover:underline"
+                            className="text-neutral-950 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-950"
                           >
                             {srcDoc?.original_filename || item.source_document_id.slice(0, 8)}
                           </button>
                           {tgtDoc && (
                             <>
-                              <span className="text-slate-400">↔</span>
+                              <span className="text-neutral-400">↔</span>
                               <button
                                 type="button"
                                 onClick={() => setSelectedDocId(tgtDoc.id)}
-                                className="text-teal-700 underline-offset-2 hover:underline"
+                                className="text-neutral-950 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-950"
                               >
                                 {tgtDoc.original_filename}
                               </button>
                             </>
                           )}
-                          <span className="text-xs text-slate-500">Score: {item.match_score}</span>
+                          <span className="font-mono text-xs text-neutral-500">Score: {item.match_score}</span>
                         </div>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                             item.status === "matched"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-800"
+                              ? "border border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                              : "border border-amber-200 bg-amber-50/70 text-amber-800"
                           }`}
                         >
                           {item.status}
                         </span>
                       </div>
                       {item.discrepancies_json.length > 0 && (
-                        <pre className="mt-2 overflow-auto rounded bg-slate-50 p-2.5 text-xs text-slate-700">
+                        <pre className="mt-2 overflow-auto rounded border border-neutral-200 bg-neutral-50 p-2.5 font-mono text-xs text-neutral-700">
                           {JSON.stringify(item.discrepancies_json, null, 2)}
                         </pre>
                       )}

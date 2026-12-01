@@ -125,17 +125,17 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b bg-slate-50 px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-950 px-6 py-3.5 text-white">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-white">
               {doc?.original_filename || "Loading document..."}
             </h2>
             {doc && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-neutral-400">
                 Type: {doc.file_type.toUpperCase()} • Pages: {doc.processed_pages}/{doc.page_count} • Status:{" "}
-                <span className="font-medium text-teal-700">{doc.status}</span>
+                <span className="font-medium text-white">{doc.status}</span>
               </p>
             )}
           </div>
@@ -143,34 +143,34 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
             {doc && (
               <button
                 onClick={handleReprocess}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-100 hover:bg-neutral-800"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Reprocess
               </button>
             )}
-            <button onClick={onClose} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200">
+            <button onClick={onClose} className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
         {loading || !doc ? (
-          <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading document details...</div>
+          <div className="flex flex-1 items-center justify-center text-sm text-neutral-500">Loading document details...</div>
         ) : (
           <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-2">
             {/* Left pane: Original File Preview + Extracted Page Text */}
-            <div className="flex flex-col overflow-y-auto border-r bg-slate-50/50 p-5">
+            <div className="flex flex-col overflow-y-auto border-r border-neutral-200 bg-neutral-50 p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                  <Eye className="h-4 w-4 text-teal-600" />
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-neutral-800">
+                  <Eye className="h-4 w-4 text-neutral-700" />
                   Document View & OCR Text ({doc.pages.length})
                 </h3>
-                <div className="flex rounded-lg border bg-white p-0.5 text-[11px]">
+                <div className="flex rounded-md border border-neutral-200 bg-white p-0.5 text-[11px]">
                   {(["both", "preview", "text"] as const).map((mode) => (
                     <button
                       key={mode}
                       onClick={() => setLeftView(mode)}
-                      className={`rounded-md px-2 py-0.5 capitalize ${leftView === mode ? "bg-teal-600 text-white" : "text-slate-600 hover:bg-slate-100"
+                      className={`rounded px-2 py-0.5 capitalize ${leftView === mode ? "bg-neutral-950 text-white" : "text-neutral-600 hover:bg-neutral-100"
                         }`}
                     >
                       {mode}
@@ -331,8 +331,8 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                         syncForm(r);
                       }}
                       className={`rounded-md px-2.5 py-1 text-xs font-medium ${i === activeRecordIdx
-                          ? "bg-teal-600 text-white"
-                          : "border bg-white text-slate-700 hover:bg-slate-50"
+                          ? "bg-neutral-950 text-white"
+                          : "border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"
                         }`}
                     >
                       Segment #{i + 1} (p.{r.page_start}-{r.page_end})
@@ -385,7 +385,7 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                         <input
                           value={formState[key] ?? ""}
                           onChange={(e) => setFormState((prev) => ({ ...prev, [key]: e.target.value }))}
-                          className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
+                          className="w-full rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm focus:border-neutral-900 focus:outline-none"
                         />
                         {currentRecord.source_evidence_json?.[key] && (
                           <p className="mt-0.5 truncate text-[11px] text-slate-400" title={currentRecord.source_evidence_json[key] || ""}>
@@ -410,7 +410,7 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                             { description: "", quantity: "", unit_price: "", total: "", source_evidence: "manual_entry" },
                           ])
                         }
-                        className="inline-flex items-center gap-1 rounded border border-teal-300 bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700 hover:bg-teal-100"
+                        className="inline-flex items-center gap-1 rounded border border-neutral-300 bg-white px-2 py-0.5 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
                       >
                         <Plus className="h-3 w-3" /> Add Item
                       </button>
@@ -501,21 +501,21 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
                   </div>
 
                   {message && (
-                    <p className="mt-3 text-xs font-medium text-teal-700">{message}</p>
+                    <p className="mt-3 text-xs font-medium text-neutral-900">{message}</p>
                   )}
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button
                       disabled={saving}
                       onClick={() => handleSave(false)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-neutral-950 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
                     >
                       <Save className="h-3.5 w-3.5" /> Save & Re-Validate
                     </button>
                     <button
                       disabled={saving}
                       onClick={() => handleSave(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-neutral-900 bg-white px-4 py-2 text-xs font-semibold text-neutral-950 hover:bg-neutral-100 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" /> Save & Mark Verified
                     </button>
@@ -524,17 +524,17 @@ export default function DocumentInspector({ documentId, onClose, onUpdated }: Pr
               ) : (
                 <div className="space-y-3">
                   {doc.spreadsheet_rows_json ? (
-                    <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-4 text-xs text-slate-700">
-                      <p className="font-semibold text-teal-900">
+                    <div className="rounded-md border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-700">
+                      <p className="font-semibold text-neutral-950">
                         Excel / CSV Master Ledger ({doc.spreadsheet_rows_json.length} rows mapped)
                       </p>
-                      <p className="mt-1 text-slate-600">
+                      <p className="mt-1 text-neutral-600">
                         This workbook is parsed with fuzzy header matching, indexed for keyword/semantic search, and used in{" "}
                         <strong>Cross-Verification (PDF &amp; Excel)</strong> to automatically match and flag discrepancies against uploaded PDF/image invoices.
                       </p>
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                    <div className="rounded-md border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600">
                       No structured invoice segments extracted for this document.
                     </div>
                   )}
