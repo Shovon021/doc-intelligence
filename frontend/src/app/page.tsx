@@ -9,7 +9,6 @@ import {
   FileSearch,
   FileSpreadsheet,
   GitCompare,
-  KeyRound,
   RefreshCw,
   Search,
   Sparkles,
@@ -31,7 +30,6 @@ import {
   runCrossVerification,
   searchDocuments,
   SearchResult,
-  setApiKey,
   setLlmConfig,
   uploadFiles,
   verifyLlmKey,
@@ -46,7 +44,6 @@ export default function HomePage() {
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
-  const [apiKeyInput, setApiKeyInput] = useState("");
   const [showKeyInput, setShowKeyInput] = useState(false);
   const [llmProvider, setLlmProvider] = useState("");
   const [llmModel, setLlmModel] = useState("");
@@ -75,7 +72,6 @@ export default function HomePage() {
   const [crossLoading, setCrossLoading] = useState(false);
 
   useEffect(() => {
-    setApiKeyInput(getApiKey());
     const cfg = getLlmConfig();
     setLlmProvider(cfg.provider);
     setLlmModel(cfg.model);
@@ -98,7 +94,6 @@ export default function HomePage() {
       setLlmModel(effModel);
     }
 
-    setApiKey(apiKeyInput);
     if (!cleanKey || !effProv) {
       setLlmVerified(false);
       setLlmConfig({ provider: "", apiKey: "", model: "", verified: false });
@@ -259,10 +254,10 @@ export default function HomePage() {
             >
               <Sparkles className="h-3.5 w-3.5" />
               {llmVerified && llmProvider
-                ? `AI Active: ${llmProvider.toUpperCase()} ✓`
+                ? `LLM API: ${llmProvider.toUpperCase()} ✓`
                 : serverLlm.active
-                  ? `AI Active: ${serverLlm.provider.toUpperCase()} (Default) ✓`
-                  : "LLM Key (Inactive)"}
+                  ? `LLM API: ${serverLlm.provider.toUpperCase()} ✓`
+                  : "LLM API (Inactive)"}
             </button>
           </div>
         </div>
@@ -424,21 +419,6 @@ export default function HomePage() {
                   </div>
                 </div>
               )}
-
-              <div
-                className="flex items-center justify-end gap-1.5 text-[11px] text-slate-500"
-                title="Only needed if the backend app access API_KEY differs from Next.js proxy env. Not required for normal use and separate from your LLM key."
-              >
-                <KeyRound className="h-3 w-3" />
-                <span>App Auth Key (Admin only):</span>
-                <input
-                  type="password"
-                  value={apiKeyInput}
-                  onChange={(e) => setApiKeyInput(e.target.value)}
-                  placeholder="Optional X-API-Key override (auto-set)"
-                  className="w-56 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px]"
-                />
-              </div>
             </div>
           </div>
         )}
@@ -725,35 +705,60 @@ export default function HomePage() {
                   No cross-verification comparisons yet. Upload multiple PDFs or an Excel/CSV ledger + PDFs and click Run Cross-Verification.
                 </div>
               ) : (
-                crossItems.map((item) => (
-                  <div key={item.id} className="rounded-xl border bg-white p-4 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm font-medium">
-                        {item.status === "matched" ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        ) : (
-                          <AlertCircle className="h-4 w-4 text-amber-600" />
-                        )}
-                        <span className="uppercase text-xs font-semibold text-slate-500">{item.match_type}</span>
-                        <span>Score: {item.match_score}</span>
+                crossItems.map((item) => {
+                  const srcDoc = docs.find((d) => d.id === item.source_document_id);
+                  const tgtDoc = item.target_document_id ? docs.find((d) => d.id === item.target_document_id) : undefined;
+                  return (
+                    <div key={item.id} className="rounded-xl border bg-white p-4 shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                          {item.status === "matched" ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <AlertCircle className="h-4 w-4 text-amber-600" />
+                          )}
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600">
+                            {item.match_type.replace("_", " ↔ ")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDocId(item.source_document_id)}
+                            className="text-teal-700 underline-offset-2 hover:underline"
+                          >
+                            {srcDoc?.original_filename || item.source_document_id.slice(0, 8)}
+                          </button>
+                          {tgtDoc && (
+                            <>
+                              <span className="text-slate-400">↔</span>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDocId(tgtDoc.id)}
+                                className="text-teal-700 underline-offset-2 hover:underline"
+                              >
+                                {tgtDoc.original_filename}
+                              </button>
+                            </>
+                          )}
+                          <span className="text-xs text-slate-500">Score: {item.match_score}</span>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            item.status === "matched"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {item.status}
+                        </span>
                       </div>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          item.status === "matched"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-amber-100 text-amber-800"
-                        }`}
-                      >
-                        {item.status}
-                      </span>
+                      {item.discrepancies_json.length > 0 && (
+                        <pre className="mt-2 overflow-auto rounded bg-slate-50 p-2.5 text-xs text-slate-700">
+                          {JSON.stringify(item.discrepancies_json, null, 2)}
+                        </pre>
+                      )}
                     </div>
-                    {item.discrepancies_json.length > 0 && (
-                      <pre className="mt-2 overflow-auto rounded bg-slate-50 p-2.5 text-xs text-slate-700">
-                        {JSON.stringify(item.discrepancies_json, null, 2)}
-                      </pre>
-                    )}
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

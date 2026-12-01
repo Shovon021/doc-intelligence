@@ -425,3 +425,44 @@ def test_pdf_excel_cross_verification_and_missing_counterpart(db_env):
         statuses = {(c.match_type, c.status) for c in cv}
         assert ("pdf_excel", "mismatch") in statuses
         assert ("pdf_excel", "missing_counterpart") in statuses
+
+
+def test_cross_verification_recheck_target_clears_stale_pair(db_env):
+    with db_session() as db:
+        doc1 = Document(
+            original_filename="inv_a.pdf", stored_filename="uuid_inv_a.pdf",
+            file_type="pdf", file_hash="h_stale_1", storage_path="/tmp/a.pdf", status="completed",
+        )
+        doc2 = Document(
+            original_filename="inv_b.pdf", stored_filename="uuid_inv_b.pdf",
+            file_type="pdf", file_hash="h_stale_2", storage_path="/tmp/b.pdf", status="completed",
+        )
+        db.add_all([doc1, doc2])
+        db.flush()
+
+        rec1 = ExtractedRecord(
+            document_id=doc1.id, segment_index=0,
+            invoice_number="STALE-1", supplier_name="Acme",
+            total=Decimal("100.00"), currency="USD",
+        )
+        rec2 = ExtractedRecord(
+            document_id=doc2.id, segment_index=0,
+            invoice_number="STALE-1", supplier_name="Acme",
+            total=Decimal("120.00"), currency="USD",
+        )
+        db.add_all([rec1, rec2])
+        db.flush()
+
+        cv1 = run_cross_verification(db, document_ids=[doc1.id])
+        assert len(cv1) == 1 and cv1[0].status == "mismatch"
+
+        # Fix doc2 total and re-verify doc2 only -> stale doc1->doc2 mismatch must be cleared
+        rec2.total = Decimal("100.00")
+        db.flush()
+        run_cross_verification(db, document_ids=[doc2.id])
+
+        from sqlalchemy import select
+        from app.db.models import CrossVerificationResult
+        all_rows = db.execute(select(CrossVerificationResult)).scalars().all()
+        assert len(all_rows) == 1
+        assert all_rows[0].status == "matched"

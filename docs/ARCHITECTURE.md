@@ -82,6 +82,7 @@ erDiagram
         json grounding_flags_json
         string dedupe_key
         boolean is_duplicate
+        boolean is_verified
         boolean needs_review
     }
     VALIDATION_ISSUES {

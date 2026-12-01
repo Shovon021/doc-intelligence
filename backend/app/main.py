@@ -40,7 +40,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-LLM-Provider", "X-LLM-API-Key", "X-LLM-Model"],
     )
 
     @app.exception_handler(RateLimitExceeded)

@@ -78,7 +78,7 @@ class Document(Base):
     batch_id: Mapped[Optional[str]] = mapped_column(ForeignKey("batches.id", ondelete="SET NULL"), index=True)
     original_filename: Mapped[str] = mapped_column(String(255))
     stored_filename: Mapped[str] = mapped_column(String(255), unique=True)
-    file_type: Mapped[str] = mapped_column(String(16), index=True)  # pdf, jpg, png, tiff, xlsx, xls, csv
+    file_type: Mapped[str] = mapped_column(String(16), index=True)  # pdf, jpg, png, tiff, webp, xlsx, xls, csv
     mime_type: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     file_hash: Mapped[str] = mapped_column(String(64), index=True)
     file_size_bytes: Mapped[int] = mapped_column(Integer, default=0)

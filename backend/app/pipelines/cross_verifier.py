@@ -2,7 +2,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
 from rapidfuzz import fuzz
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import CrossVerificationResult, Document, ExtractedRecord
@@ -60,7 +60,10 @@ def run_cross_verification(
     if document_ids:
         db.execute(
             delete(CrossVerificationResult).where(
-                CrossVerificationResult.source_document_id.in_(document_ids)
+                or_(
+                    CrossVerificationResult.source_document_id.in_(document_ids),
+                    CrossVerificationResult.target_document_id.in_(document_ids),
+                )
             )
         )
     else:

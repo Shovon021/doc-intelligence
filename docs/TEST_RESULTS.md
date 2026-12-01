@@ -30,7 +30,7 @@ All 3 CI jobs passed automatically on push (`commit 9ab9957`):
   cd backend
   .\.venv\Scripts\python.exe -m pytest -v -rs --cov=app --cov-report=term-missing
   ```
-- **Summary:** **`44 passed, 4 skipped, 0 failed`** in **`52.72s`** (`83%` statement coverage across `2030` statements).
+- **Summary:** **`45 passed, 4 skipped, 0 failed`** in **`69.93s`** (`83%` statement coverage across `2030` statements).
 
 ### Skipped Tests Locally (Environment-Specific — Passed in CI)
 1. `tests/test_api.py::test_postgres_tsvector_keyword_search` — Skipped locally (SQLite); **PASSED** in CI against `pgvector:pg16`.
@@ -43,7 +43,7 @@ All 3 CI jobs passed automatically on push (`commit 9ab9957`):
 ## 3. Local Frontend Production Build (`Next.js`)
 
 - **Command:** `cd frontend && npm run build`
-- **Result:** Compiled successfully in **`12.7s`**, zero TypeScript or lint errors.
+- **Result:** Compiled successfully in **`10.7s`**, zero TypeScript or lint errors.
 - **Routes Built:**
-  - `○ /` (`11.9 kB`, First Load JS `115 kB`)
+  - `○ /` (`11.7 kB`, First Load JS `115 kB`)
   - `ƒ /api/backend/[...path]` (`123 B`, dynamic server-side proxy injecting `API_KEY`)
